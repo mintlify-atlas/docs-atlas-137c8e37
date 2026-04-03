@@ -1,0 +1,66 @@
+---
+title: "OHS TTA Smart Hub"
+description: "The platform for managing Training and Technical Assistance activities across Head Start programs"
+---
+
+The Office of Head Start TTA Smart Hub is a web-based platform that enables Training and Technical Assistance (TTA) specialists to document, track, and report on their work supporting Head Start grantees across the country.
+
+Whether you're a TTA specialist submitting an activity report, a regional manager reviewing and approving reports, or a developer integrating with the system programmatically, this documentation covers everything you need.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get oriented with the Smart Hub — understand key workflows and how to navigate the platform
+  </Card>
+  <Card title="Developer Setup" icon="laptop-code" href="/dev-setup">
+    Set up your local development environment with Docker or native tooling
+  </Card>
+  <Card title="Activity Reports" icon="file-lines" href="/features/activity-reports">
+    Learn how to create, submit, and manage TTA activity reports
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the REST API for programmatic access to Smart Hub data
+  </Card>
+</CardGroup>
+
+## What is the TTA Smart Hub?
+
+The TTA Smart Hub is a full-stack platform built for the U.S. Department of Health and Human Services, Office of Head Start. It supports:
+
+- **TTA Specialists** who deliver training and technical assistance to Head Start grantees
+- **Regional Managers** who review and approve TTA activity reports
+- **Federal Staff** who monitor program compliance and outcomes across all regions
+
+## Key capabilities
+
+<CardGroup cols={2}>
+  <Card title="Activity Reports" icon="clipboard-list" href="/features/activity-reports">
+    Document TTA activities with structured forms covering goals, participants, topics, and outcomes
+  </Card>
+  <Card title="Training Reports" icon="chalkboard-teacher" href="/features/training-reports">
+    Manage multi-session training events with associated session reports
+  </Card>
+  <Card title="Goals & Monitoring" icon="bullseye" href="/features/goals-and-monitoring">
+    Track recipient goals and integrate with federal compliance monitoring data
+  </Card>
+  <Card title="Recipient Management" icon="users" href="/features/recipient-management">
+    Search and view grantee recipient profiles, grants, and TTA history
+  </Card>
+  <Card title="Dashboards" icon="chart-bar" href="/features/dashboards">
+    Regional and QA dashboards with analytics widgets and data exports
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture/tech-stack">
+    Understand the technical stack powering the Smart Hub
+  </Card>
+</CardGroup>
+
+## Environments
+
+| Environment | URL |
+|-------------|-----|
+| Production | https://ttahub.ohs.acf.hhs.gov |
+| Staging | https://tta-smarthub-staging.app.cloud.gov/ |
+| Dev (Blue) | https://tta-smarthub-dev-blue.app.cloud.gov/ |
+
+<Note>
+  Production access requires authentication via HSES (Head Start Enterprise System). Contact your regional administrator to get an account.
+</Note>

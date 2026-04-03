@@ -1,0 +1,156 @@
+---
+title: "Authentication and authorization"
+description: "How the TTA Smart Hub handles user authentication via HSES OAuth2 and role-based access control"
+---
+
+This page covers the application-side auth implementation for developers. It does not document HSES internals.
+
+## Authentication flow
+
+The TTA Smart Hub authenticates users through the Head Start Enterprise System (HSES), which acts as an OIDC/OAuth2 identity provider. The `openid-client` package handles the protocol details.
+
+<Steps>
+  <Step title="User initiates login">
+    The browser hits `GET /login`. The `login` handler in `src/middleware/authMiddleware.js` builds an authorization URL pointing to the HSES OIDC discovery endpoint (`AUTH_BASE/.well-known/openid-configuration`) and redirects the user there.
+
+    Two authentication methods are supported, selected via `OIDC_AUTH_METHOD`:
+    - **PKCE** (`pkce`) — used in local development. Client IDs ending in `local` default to PKCE.
+    - **Private Key JWT** (`private_key_jwt`) — used in cloud environments. The signing key is loaded from `PRIVATE_JWK_64`.
+  </Step>
+  <Step title="HSES authenticates the user">
+    HSES presents its own login UI. After successful authentication, HSES redirects the browser back to the application's callback URL: `REDIRECT_URI_HOST/oauth2-client/login/oauth2/code/`.
+  </Step>
+  <Step title="Callback exchanges the code for tokens">
+    The `getAccessToken` handler exchanges the authorization code for an access token and ID token. PKCE verifier, state, and nonce (stored in the session during step 1) are verified at this point to prevent CSRF and replay attacks.
+
+    Claims from the ID token are stored on the session (`req.session.claims`). The raw `id_token` is also stored for use in RP-initiated logout.
+  </Step>
+  <Step title="User record is resolved">
+    The `getUserInfo` handler calls the HSES userinfo endpoint to retrieve the user's profile. The application matches or creates a local `User` record by `hsesUserId`.
+  </Step>
+  <Step title="Session is established">
+    The authenticated user ID is stored in `req.session.userId`. Subsequent requests are authenticated by `authMiddleware`, which reads this value and validates the user has `SITE_ACCESS` permission.
+  </Step>
+</Steps>
+
+### Logout
+
+Logout is RP-initiated (`logoutOidc` in `authMiddleware.js`):
+
+1. The local session is destroyed and the session cookie is cleared.
+2. The user-agent is redirected to the HSES end-session endpoint with `id_token_hint` and `post_logout_redirect_uri` set to `TTA_SMART_HUB_URI/logout`.
+
+If the HSES end-session endpoint is unavailable, the application falls back to local session destruction only.
+
+## Session management
+
+Sessions are stored in Redis using `express-session` with the `connect-redis` store.
+
+```javascript
+// src/middleware/sessionMiddleware.js
+session({
+  store: new RedisStore({ client: getRedis(), prefix: 'sess:', ttl: 28800 }),
+  name: 'session',
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  rolling: true,        // refreshes TTL on each authenticated request
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: true,       // in production
+    maxAge: 28800000,   // 8 hours in ms
+  },
+})
+```
+
+Key session fields:
+
+| Field | Set when | Contents |
+|-------|----------|----------|
+| `userId` | After login | Local database user ID |
+| `claims` | After token exchange | OIDC ID token claims |
+| `id_token` | After token exchange | Raw ID token (for logout hint) |
+| `pkce` | During login redirect | `codeVerifier`, `state`, `nonce` |
+| `referrerPath` | During login redirect | Path to redirect to after login |
+
+## Required environment variables
+
+| Variable | Purpose |
+|----------|---------|
+| `AUTH_BASE` | HSES OIDC issuer base URL (e.g., `https://hses.ohs.acf.hhs.gov`) |
+| `AUTH_CLIENT_ID` | OAuth2 client ID registered with HSES |
+| `REDIRECT_URI_HOST` | Base URL of this application (used to build the callback URL) |
+| `OIDC_AUTH_METHOD` | `pkce` or `private_key_jwt` (defaults to `pkce` for local clients) |
+| `PRIVATE_JWK_64` | Base64-encoded RSA private key in JWK format — required when `OIDC_AUTH_METHOD=private_key_jwt` |
+| `SESSION_SECRET` | Secret for signing the `express-session` cookie |
+| `JWT_SECRET` | Secret used for any application-level JWT tokens |
+| `TTA_SMART_HUB_URI` | Public base URL of the app (used as `post_logout_redirect_uri`) |
+
+<Warning>
+  Never commit these values. In Cloud.gov environments they are injected as user-provided services or environment variables. For local development, set them in `.env`.
+</Warning>
+
+## Authorization — scopes
+
+After a user is authenticated, the application enforces fine-grained authorization through **scopes**. Each scope is a permission record tying a user to a region.
+
+Scopes are defined in `src/middleware/scopeConstants.js`:
+
+| Scope | ID | Description |
+|-------|----|-------------|
+| `SITE_ACCESS` | 1 | Required to access the application at all |
+| `ADMIN` | 2 | Full administrative access |
+| `READ_WRITE_REPORTS` | 3 | Create and edit activity reports in a region |
+| `READ_REPORTS` | 4 | Read-only access to activity reports in a region |
+| `APPROVE_REPORTS` | 5 | Approve submitted activity reports |
+| `UNLOCK_APPROVED_REPORTS` | 6 | Reopen approved reports for editing |
+| `READ_WRITE_TRAINING_REPORTS` | 7 | Create and edit training/event reports |
+| `READ_TRAINING_REPORTS` | 8 | Read-only access to training reports |
+| `POC_TRAINING_REPORTS` | 9 | Point-of-contact actions on training reports |
+
+A user's permissions are stored as rows in the `Permissions` table: `(userId, regionId, scopeId)`. A user may have different scopes in different regions.
+
+## Authorization — policies
+
+Authorization is enforced by policy classes in `src/policies/`. Each domain has its own policy file:
+
+| File | Guards |
+|------|--------|
+| `activityReport.js` | Who can create, read, edit, approve, and unlock activity reports |
+| `collabReport.js` | Collaboration report access |
+| `communicationLog.ts` | Communication log read/write |
+| `event.js` | Training event access |
+| `goals.js` | Goal create/edit/delete |
+| `grant.js` | Grant-level access checks |
+| `group.ts` | Group management |
+| `objective.js` | Objective create/edit |
+| `recipient.js` | Recipient profile access |
+| `sessionReport.js` | Training session report access |
+| `user.js` | User profile and admin actions |
+
+Route handlers instantiate the relevant policy with the current user and call its methods before proceeding. Example pattern:
+
+```javascript
+// src/routes/activityReports/handlers.js (illustrative)
+const policy = new ActivityReport(user, report);
+if (!policy.canUpdate()) {
+  return res.sendStatus(403);
+}
+```
+
+## Authorization — scopes (query filters)
+
+The `src/scopes/` directory contains reusable Sequelize query filters that restrict which records a user can see, based on their permissions. These are composed into `where` clauses in service functions to ensure users only retrieve records they are authorized to access.
+
+## Auth-related middleware
+
+| File | Purpose |
+|------|---------|
+| `src/middleware/authMiddleware.js` | OIDC login/callback/logout handlers; request authentication check |
+| `src/middleware/sessionMiddleware.js` | Configures `express-session` with Redis store |
+| `src/middleware/tokenMiddleware.js` | Validates internal service-to-service tokens |
+| `src/middleware/jwkKeyManager.js` | Loads and caches the RSA private JWK from `PRIVATE_JWK_64` |
+| `src/middleware/userAdminAccessMiddleware.js` | Checks `ADMIN` scope before admin routes |
+| `src/middleware/canWriteReportsInRegionMiddleware.js` | Checks `READ_WRITE_REPORTS` scope for the target region |
+| `src/middleware/canWriteReportsInGrantRegionMiddleware.js` | Checks write access scoped to a grant's region |

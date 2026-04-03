@@ -1,0 +1,332 @@
+---
+title: "Recipients API"
+description: "Search and retrieve Head Start grantee recipient profiles, grants, and goals"
+---
+
+Recipients are Head Start grantee organizations imported from HSES. Each recipient can have one or more grants and associated TTA goals.
+
+## Search recipients
+
+```
+GET /recipient/search
+```
+
+Searches for recipients whose name or grant number matches the query string.
+
+<ParamField query="s" type="string">
+  Search string. Matches against recipient name and grant number. Returns all recipients when omitted.
+</ParamField>
+
+Returns an array of `recipient` objects.
+
+```bash
+curl "https://tta-smarthub-staging.app.cloud.gov/recipient/search?s=Early+Beginnings" \
+  --cookie "session=<your-session>"
+```
+
+### Recipient object
+
+<ResponseField name="id" type="number">
+  Recipient database ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Recipient organization name.
+</ResponseField>
+
+<ResponseField name="grants" type="object[]">
+  Grants associated with this recipient.
+
+  <Expandable title="grant properties">
+    <ResponseField name="id" type="number">
+      Grant database ID.
+    </ResponseField>
+    <ResponseField name="number" type="string">
+      Grant number string.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Current status of the grant.
+    </ResponseField>
+    <ResponseField name="startDate" type="string">
+      Grant start date.
+    </ResponseField>
+    <ResponseField name="endDate" type="string">
+      Grant end date.
+    </ResponseField>
+    <ResponseField name="regionId" type="number">
+      Region ID the grant belongs to.
+    </ResponseField>
+    <ResponseField name="recipientId" type="number">
+      ID of the recipient this grant is assigned to.
+    </ResponseField>
+    <ResponseField name="cdi" type="boolean">
+      Whether this is a CDI (Child Development and Innovation) grant.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Get a recipient by ID
+
+```
+GET /recipient/{recipientId}
+```
+
+Returns the full recipient profile for the given ID, optionally scoped to a region.
+
+<ParamField path="recipientId" type="number" required>
+  Numeric database ID of the recipient.
+</ParamField>
+
+<ParamField query="region" type="number">
+  Filter grants to a specific region ID. Optional.
+</ParamField>
+
+Returns a `recipient` object.
+
+```bash
+curl "https://tta-smarthub-staging.app.cloud.gov/recipient/105?region=8" \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get goals for a recipient
+
+```
+GET /recipient/goals/{recipientId}
+```
+
+Returns all TTA goals for the specified recipient.
+
+<ParamField path="recipientId" type="number" required>
+  Numeric database ID of the recipient.
+</ParamField>
+
+Returns a `recipient` object containing the associated goals. Returns `400` if no recipient exists for the given ID.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/recipient/goals/105 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Monitoring: TTA by citation
+
+```
+GET /monitoring/{recipientId}/region/{regionId}/tta/citation
+```
+
+Returns monitoring citation data with associated TTA activity for a recipient within a region. Citations are grouped by finding, and each includes related objectives, activity reports, and specialist information.
+
+<ParamField path="recipientId" type="integer" required>
+  Numeric ID of the recipient.
+</ParamField>
+
+<ParamField path="regionId" type="integer" required>
+  Numeric ID of the region.
+</ParamField>
+
+Returns an array of `monitoringTtaByCitation` objects.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/monitoring/105/region/8/tta/citation \
+  --cookie "session=<your-session>"
+```
+
+### Response
+
+<ResponseField name="citationNumber" type="string">
+  The regulatory citation identifier.
+</ResponseField>
+
+<ResponseField name="findingType" type="string">
+  Type of monitoring finding.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the citation.
+</ResponseField>
+
+<ResponseField name="category" type="string">
+  Category of the citation.
+</ResponseField>
+
+<ResponseField name="grantNumbers" type="string[]">
+  Grant numbers associated with this citation.
+</ResponseField>
+
+<ResponseField name="lastTTADate" type="string">
+  Most recent objective end date in `MM/DD/YYYY` format, or empty string if none.
+</ResponseField>
+
+<ResponseField name="reviews" type="object[]">
+  Monitoring reviews associated with this citation.
+
+  <Expandable title="review properties">
+    <ResponseField name="name" type="string">
+      Review name.
+    </ResponseField>
+    <ResponseField name="reviewType" type="string">
+      Type of review.
+    </ResponseField>
+    <ResponseField name="reviewReceived" type="string">
+      Review delivery date in `MM/DD/YYYY` format.
+    </ResponseField>
+    <ResponseField name="outcome" type="string">
+      Review outcome.
+    </ResponseField>
+    <ResponseField name="findingStatus" type="string">
+      Finding status for this citation in the review. May be empty when unavailable.
+    </ResponseField>
+    <ResponseField name="specialists" type="object[]">
+      TTA specialists associated with the review.
+      <Expandable title="specialist properties">
+        <ResponseField name="name" type="string">
+          Specialist's full name.
+        </ResponseField>
+        <ResponseField name="roles" type="string[]">
+          Specialist's roles.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="objectives" type="object[]">
+      Objectives linked to this citation review.
+      <Expandable title="objective properties">
+        <ResponseField name="title" type="string">
+          Objective title.
+        </ResponseField>
+        <ResponseField name="activityReports" type="object[]">
+          Activity reports linked to this objective. Each has `id` and `displayId`.
+        </ResponseField>
+        <ResponseField name="endDate" type="string">
+          Objective end date in `MM/DD/YYYY` format. Nullable.
+        </ResponseField>
+        <ResponseField name="topics" type="string[]">
+          TTA topics covered.
+        </ResponseField>
+        <ResponseField name="status" type="string">
+          Objective status.
+        </ResponseField>
+        <ResponseField name="findingIds" type="string[]">
+          Monitoring finding UUIDs associated with this objective.
+        </ResponseField>
+        <ResponseField name="reviewNames" type="string[]">
+          Monitoring review names associated with this objective.
+        </ResponseField>
+        <ResponseField name="grantNumber" type="string">
+          Grant number tied to the citation objective. Multiple grants are newline-delimited.
+        </ResponseField>
+        <ResponseField name="specialists" type="object[]">
+          Specialists associated with this objective.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+| Code | Meaning |
+|---|---|
+| `200` | Citations returned successfully. |
+| `403` | You do not have read access to the requested region. |
+| `404` | Recipient not found. |
+
+---
+
+## Monitoring: TTA by review
+
+```
+GET /monitoring/{recipientId}/region/{regionId}/tta/review
+```
+
+Returns monitoring reviews with associated findings and TTA activity for a recipient within a region.
+
+<ParamField path="recipientId" type="integer" required>
+  Numeric ID of the recipient.
+</ParamField>
+
+<ParamField path="regionId" type="integer" required>
+  Numeric ID of the region.
+</ParamField>
+
+Returns an array of `monitoringTtaByReview` objects.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/monitoring/105/region/8/tta/review \
+  --cookie "session=<your-session>"
+```
+
+### Response
+
+<ResponseField name="id" type="number">
+  Review database ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Review name.
+</ResponseField>
+
+<ResponseField name="reviewType" type="string">
+  Type of monitoring review.
+</ResponseField>
+
+<ResponseField name="reviewReceived" type="string">
+  Review delivery date in `MM/DD/YYYY` format.
+</ResponseField>
+
+<ResponseField name="outcome" type="string">
+  Review outcome.
+</ResponseField>
+
+<ResponseField name="lastTTADate" type="string">
+  Most recent objective end date in `MM/DD/YYYY` format, or empty string.
+</ResponseField>
+
+<ResponseField name="grants" type="string[]">
+  Grant numbers associated with this review.
+</ResponseField>
+
+<ResponseField name="specialists" type="object[]">
+  TTA specialists associated with this review.
+  <Expandable title="specialist properties">
+    <ResponseField name="name" type="string">
+      Specialist's full name.
+    </ResponseField>
+    <ResponseField name="roles" type="string[]">
+      Specialist's roles.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="findings" type="object[]">
+  Findings associated with this review.
+
+  <Expandable title="finding properties">
+    <ResponseField name="citation" type="string">
+      Regulatory citation identifier.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Finding status.
+    </ResponseField>
+    <ResponseField name="findingType" type="string">
+      Type of finding.
+    </ResponseField>
+    <ResponseField name="category" type="string">
+      Finding category.
+    </ResponseField>
+    <ResponseField name="correctionDeadline" type="string">
+      Correction deadline in `MM/DD/YYYY` format, or empty string.
+    </ResponseField>
+    <ResponseField name="objectives" type="object[]">
+      Objectives associated with this finding. See citation endpoint for full objective schema.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+| Code | Meaning |
+|---|---|
+| `200` | Reviews returned successfully. |
+| `403` | You do not have read access to the requested region. |
+| `404` | Recipient not found. |

@@ -1,0 +1,102 @@
+---
+title: "Recipient management"
+description: "Search and view grantee recipient profiles, grants, and TTA history"
+keywords: ["recipient", "grantee", "grant", "Head Start", "search", "profile", "TTA history", "communication log"]
+---
+
+Recipients are Head Start grantees — organizations that receive federal funding to operate Head Start and Early Head Start programs. Each recipient can hold one or more grants, and TTA in the Smart Hub is always tied to a specific grant under a recipient.
+
+## Recipient and grant relationship
+
+A **recipient** is the legal entity (organization name) that holds the grant agreement with OHS. A **grant** is the individual funding award associated with a recipient, identified by a grant number such as `08CH010001`. One recipient can have multiple active grants — for example, separate grants for Head Start and Early Head Start programs in different counties.
+
+Grant data is imported from HSES (the Head Start Enterprise System) and is not editable in the Smart Hub. Key grant fields include:
+
+<AccordionGroup>
+  <Accordion title="Grant number">
+    A unique identifier for the funding award, in the format `[Region][Program Code][Sequence]`. Specialists reference this number when creating activity reports.
+  </Accordion>
+  <Accordion title="Status">
+    **Active** or **Inactive**. Only active grants are selectable when creating new activity reports.
+  </Accordion>
+  <Accordion title="Start date and end date">
+    The performance period dates for the grant. End date indicates when the grant expires or was last renewed.
+  </Accordion>
+  <Accordion title="Region">
+    The OHS region (1–12) responsible for overseeing the grant.
+  </Accordion>
+  <Accordion title="Program type">
+    The type of Head Start program — Head Start, Early Head Start, Migrant and Seasonal Head Start, or American Indian / Alaska Native Head Start.
+  </Accordion>
+</AccordionGroup>
+
+## Searching for recipients
+
+<Steps>
+  <Step title="Open recipient search">
+    Select **Search recipients** from the main navigation. The search page opens with a text field and optional filters.
+  </Step>
+  <Step title="Enter a name or grant number">
+    Type part of the recipient's name or a grant number into the search field and press **Search**. Results update to show matching recipients.
+  </Step>
+  <Step title="Apply filters">
+    Use the filter panel to narrow results by region or other criteria. Filters are saved in your session so they persist if you navigate away and return.
+  </Step>
+  <Step title="Sort results">
+    Results default to alphabetical order by recipient name. Users with Central Office access (region 14) default to sorting by region. Click any column header to re-sort.
+  </Step>
+  <Step title="Open a recipient record">
+    Select a recipient from the results to open their full record.
+  </Step>
+</Steps>
+
+## The recipient record
+
+A recipient record is the central view for everything the Smart Hub knows about a grantee. It is organized into tabs:
+
+<AccordionGroup>
+  <Accordion title="Profile">
+    Displays the recipient's summary information — organization name, region, and leadership contacts. Lists all grants held by the recipient with their status, program type, and dates.
+
+    For each active grant, the profile also surfaces:
+    - **CLASS review scores**: Classroom observation data showing Emotional Support, Classroom Organization, and Instructional Support domain scores.
+    - **Monitoring review status**: A summary of the most recent IT-AMS compliance review findings for that grant.
+    - **Recipient spotlight**: Aggregate statistics for the grant, such as total hours of TTA received, number of activity reports, and participants served.
+  </Accordion>
+  <Accordion title="TTA history">
+    Shows all activity reports submitted for this recipient, filtered to the current year by default. Includes overview metrics (recipients served, grants served, activity reports, participants, hours of TTA), a topic frequency graph, a target populations breakdown, and a paginated table of individual reports.
+
+    You can apply date range and other filters to the TTA history view without affecting other tabs.
+  </Accordion>
+  <Accordion title="Goals and objectives (RTTAPA)">
+    Lists all goals associated with this recipient across their grants. You can filter by goal status, grant, or other criteria. From this tab you can:
+    - View the full detail of any goal and its objectives.
+    - Create a new goal directly (without starting an activity report).
+    - Add a missing standard goal if the recipient does not yet have the required OHS standard goals.
+  </Accordion>
+  <Accordion title="Communication log">
+    Records informal communications between specialists and recipient staff that do not rise to the level of a full activity report. Entries include date, purpose, goals discussed, creator, other TTA staff involved, and result. You can filter the log by method, result, creator, or date.
+  </Accordion>
+  <Accordion title="Monitoring">
+    Displays compliance review data imported from IT-AMS. Toggle between **View by review name** and **View by citation number** to see findings from different angles. See [Goals and monitoring](/features/goals-and-monitoring) for details on how this data is populated.
+  </Accordion>
+</AccordionGroup>
+
+## Communication logs
+
+Communication logs capture outreach that supplements formal TTA — phone calls, emails, or brief check-ins with recipient staff. Each log entry records:
+
+| Field | Description |
+|---|---|
+| **Date** | When the communication took place |
+| **Purpose** | The reason for the contact |
+| **Goals** | Any recipient goals discussed during the communication |
+| **Creator** | The specialist who logged the entry |
+| **Other TTA staff** | Any additional Smart Hub users involved in the contact |
+| **Result** | The outcome or next action from the communication |
+
+To add a communication log entry, open the recipient record, select the **Communication log** tab, and click **Add communication log**. You can also edit or delete log entries you have created.
+
+<Tip>
+  Communication logs are a lightweight way to track touchpoints between formal TTA sessions. They appear separately from activity reports and are not subject to manager approval.
+</Tip>

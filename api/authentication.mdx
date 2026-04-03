@@ -1,0 +1,104 @@
+---
+title: "Authentication"
+description: "How to authenticate with the TTA Smart Hub API using session cookies or bearer tokens"
+---
+
+The TTA Smart Hub API supports two authentication methods: session cookies and Bearer tokens.
+
+## Session cookie
+
+The standard web-based authentication flow uses a session cookie. After you log in via HSES (Head Start Enterprise System), the server sets a `session` cookie that authenticates subsequent requests.
+
+### Login
+
+```
+POST /login
+```
+
+This endpoint initiates the HSES OAuth2 login flow. After successful authentication with HSES, the server creates a session and sets the `session` cookie in your browser automatically.
+
+### Logout
+
+```
+GET /logout
+```
+
+Clears the session cookie and ends your authenticated session.
+
+### Using the session cookie in API requests
+
+Once you have a session cookie, include it in the `Cookie` header:
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/activity-reports \
+  --cookie "session=<your-session-value>"
+```
+
+<Note>
+  Session cookies are the authentication method used by the TTA Hub web application. If you are building a browser-based integration, the cookie is set and sent automatically.
+</Note>
+
+## Bearer token
+
+The external-facing `/api/v1` endpoints authenticate using an HSES-issued Bearer token passed in the `Authorization` header.
+
+### Using a Bearer token
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/api/v1/activity-reports/display/R08-AR-20 \
+  -H "Authorization: Bearer <your-hses-token>"
+```
+
+<Info>
+  Bearer token authentication is required for all `/api/v1` endpoints. The server validates the token against HSES to verify the user's identity.
+</Info>
+
+## Email verification
+
+Users can verify their email address using the following endpoints.
+
+### Send verification email
+
+```
+POST /users/send-verification-email
+```
+
+Sends an email to the currently authenticated user containing a verification token. Returns `200` when the email has been dispatched.
+
+```bash
+curl -X POST https://tta-smarthub-staging.app.cloud.gov/users/send-verification-email \
+  --cookie "session=<your-session-value>"
+```
+
+### Verify email token
+
+```
+POST /users/verify-email/{token}
+```
+
+<ParamField path="token" type="string" required>
+  The verification token included in the email sent by `/users/send-verification-email`.
+</ParamField>
+
+Verifies the token and records the verification timestamp in the database.
+
+```bash
+curl -X POST https://tta-smarthub-staging.app.cloud.gov/users/verify-email/abc123token \
+  --cookie "session=<your-session-value>"
+```
+
+| Response | Meaning |
+|---|---|
+| `200` | Email verified successfully. |
+| `400` | Token verification failed — token is expired, already used, or invalid. |
+
+## Authentication errors
+
+| Code | Meaning |
+|---|---|
+| `401 Unauthenticated` | The session cookie is missing or expired, or the Bearer token is invalid. For `/api/v1` endpoints the response body includes `"title": "Unauthenticated User"` and `"detail": "User token is missing or did not map to a known user"`. |
+| `403 Forbidden` | The user is authenticated but does not have permission to access the requested resource. For `/api/v1` endpoints the response body includes `"title": "Unauthorized User"` and `"detail": "User does not have appropriate permissions to view this resource"`. |
+
+<Warning>
+  Do not share session cookies or Bearer tokens. Tokens should be treated as secrets and rotated if compromised.
+</Warning>

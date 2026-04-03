@@ -1,80 +1,105 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Get oriented with the TTA Smart Hub — key workflows for specialists, managers, and developers"
 ---
 
-## Get started in three steps
+The OHS TTA Smart Hub is a web-based platform used by Training and Technical Assistance (TTA) specialists, regional managers, and federal staff to document, track, and report on TTA activities supporting Head Start grantees nationwide.
 
-Get your documentation site running locally and make your first customization.
+## Who uses the Smart Hub
 
-### Step 1: Set up your local environment
+<CardGroup cols={3}>
+  <Card title="TTA specialists" icon="user-tie">
+    Create and submit activity reports and training reports documenting TTA delivered to Head Start grantees.
+  </Card>
+  <Card title="Regional managers" icon="users">
+    Review, approve, or request changes to activity reports submitted by specialists in their region.
+  </Card>
+  <Card title="Federal staff" icon="building-columns">
+    Monitor TTA activity, review reports across all regions, and access dashboards and data exports.
+  </Card>
+</CardGroup>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+## Accessing the platform
 
-### Step 2: Deploy your changes
+The Smart Hub is available at **[https://ttahub.ohs.acf.hhs.gov](https://ttahub.ohs.acf.hhs.gov)**.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Note>
+  Access requires an active account in the Head Start Enterprise System (HSES). Contact your regional administrator to request access. You will be redirected to HSES to authenticate before returning to the Smart Hub.
+</Note>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Navigation overview
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+Once logged in, the main navigation gives you access to the platform's core areas:
 
-### Step 3: Go live
+<CardGroup cols={2}>
+  <Card title="Activity reports" icon="clipboard-list" href="/features/activity-reports">
+    Create and manage reports documenting TTA delivered to individual grantees or groups.
+  </Card>
+  <Card title="Training reports" icon="chalkboard-teacher" href="/features/training-reports">
+    Manage multi-session training events and the associated session reports.
+  </Card>
+  <Card title="Recipients" icon="people-group" href="/features/recipient-management">
+    Search and view grantee profiles, grants, and TTA history.
+  </Card>
+  <Card title="Goals" icon="bullseye" href="/features/goals-and-monitoring">
+    Track recipient goals and monitoring data from federal compliance sources.
+  </Card>
+  <Card title="Dashboards" icon="chart-bar" href="/features/dashboards">
+    Regional and QA dashboards with aggregate analytics and export capabilities.
+  </Card>
+</CardGroup>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## Core workflow: activity reports
+
+Activity reports are the primary record of TTA work. A specialist creates a report, submits it for approval, and a manager approves or returns it.
+
+<Steps>
+  <Step title="Create an activity report">
+    From the **Activity Reports** page, click **New activity report**. Fill in the activity date, delivery method, participants, topics covered, goals addressed, and a summary of next steps.
+  </Step>
+  <Step title="Save and review">
+    The form auto-saves as you work. Review each section — the report is validated before submission to ensure required fields are complete.
+  </Step>
+  <Step title="Submit for approval">
+    Once all sections are complete, click **Submit for review**. The report is routed to the approving manager for your region. You will receive a notification when the report is reviewed.
+  </Step>
+  <Step title="Manager approval">
+    The assigned manager reviews the report. They can **approve** it, marking it complete, or **request changes** with notes explaining what needs to be updated.
+  </Step>
+  <Step title="Address requested changes (if applicable)">
+    If changes are requested, the report is returned to the specialist. Update the flagged sections and resubmit.
+  </Step>
+</Steps>
+
+## Training reports flow
+
+Training reports cover multi-session events such as cohorts, learning collaboratives, or conferences. Each event can have multiple session reports attached.
+
+<Steps>
+  <Step title="Create a training report">
+    Navigate to **Training reports** and click **New training report**. Enter the event name, dates, and collaborators.
+  </Step>
+  <Step title="Add session reports">
+    For each session within the event, add a session report documenting participants, topics, and outcomes for that specific session.
+  </Step>
+  <Step title="Complete and submit">
+    Once all sessions are documented, mark the training report complete. Session reports follow the same approval workflow as activity reports.
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Activity reports" icon="file-lines" href="/features/activity-reports">
+    Detailed guidance on creating and managing activity reports
+  </Card>
+  <Card title="Training reports" icon="chalkboard-teacher" href="/features/training-reports">
+    How to create training events and attach session reports
+  </Card>
+  <Card title="Goals and monitoring" icon="bullseye" href="/features/goals-and-monitoring">
+    Track recipient goals and compliance monitoring data
+  </Card>
+  <Card title="Developer setup" icon="laptop-code" href="/dev-setup">
+    Set up a local environment to contribute to the codebase
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

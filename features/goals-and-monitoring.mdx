@@ -1,0 +1,87 @@
+---
+title: "Goals and monitoring"
+description: "Track recipient goals and integrate with federal compliance monitoring data"
+keywords: ["goals", "objectives", "monitoring", "IT-AMS", "citations", "compliance", "FEI", "CLASS"]
+---
+
+Goals in the Smart Hub connect TTA work to the specific outcomes a Head Start recipient is trying to achieve. Each goal is tied to a recipient and their grants, and it accumulates progress across multiple activity reports over time.
+
+## What a goal is
+
+A goal is a statement of a desired outcome for a recipient — for example, improving staff qualifications or reaching full enrollment. Goals contain one or more **objectives** that describe the concrete actions a specialist and recipient will take together. Objectives are entered on the Goals and objectives page of an activity report and appear on the recipient's record as TTA progresses.
+
+Goals exist at the **recipient** level, not the report level. Once created, a goal can be referenced across multiple activity reports, letting specialists track long-term progress without duplicating data.
+
+## Goal lifecycle
+
+| Status | Meaning |
+|---|---|
+| **Not started** | The goal has been created but no TTA has been provided against it. |
+| **In progress** | Active TTA is being provided toward this goal. |
+| **Suspended** | Work on the goal has been paused. The goal remains on the record and can be reactivated. |
+| **Closed** | The goal has been completed or is no longer being pursued. |
+
+## Creating goals from activity reports
+
+Goals are most commonly created as part of an activity report.
+
+<Steps>
+  <Step title="Select recipients on the activity summary page">
+    The recipient and grant you select determines which goals are available and which monitoring findings apply.
+  </Step>
+  <Step title="Navigate to Goals and objectives">
+    On the Goals and objectives page, select **Add new goal** or choose an existing goal from the recipient's record to continue work on it.
+  </Step>
+  <Step title="Define the goal and objectives">
+    Write the goal statement, select the goal source (e.g., recipient-requested, regional priority), and add one or more objectives describing the specific TTA actions. For each objective, record the topics covered, TTA provided, and any supporting resources.
+  </Step>
+  <Step title="Save the report">
+    When the report is saved, the goal and its objectives are attached to the recipient's record. Future activity reports can pick up where this one left off.
+  </Step>
+</Steps>
+
+## Goal templates (standard goals)
+
+The Smart Hub includes a set of OHS standard goals — predefined goal statements aligned to common Head Start improvement priorities, such as the Family Engagement Initiative (FEI) goal and CLASS observation goals. When a recipient is missing a required standard goal, a banner appears on their record prompting you to add it.
+
+Standard goals can be created directly from the recipient's Goals and objectives tab without starting an activity report.
+
+## Monitoring integration
+
+<Note>
+  Monitoring data is imported daily from IT-AMS (the federal compliance tracking system). The import runs automatically at **8:30 AM EST**. If the import fails, an engineer must run it manually. Recipients and specialists do not need to take any action for the import to occur.
+</Note>
+
+IT-AMS is the federal system OHS uses to track compliance reviews of Head Start programs. The Smart Hub connects to IT-AMS to automatically surface compliance findings and create goals based on them.
+
+### How monitoring data flows in
+
+<Steps>
+  <Step title="IT-AMS generates review data">
+    IT-AMS produces XML files containing monitoring review records — including review type, status, findings, and regulatory citations — each day.
+  </Step>
+  <Step title="The Smart Hub downloads and imports the data">
+    The system retrieves the files via SFTP and stores the review data in the database, matching records to the correct grantee by grant number.
+  </Step>
+  <Step title="Monitoring goals are auto-created">
+    When a recipient has an active monitoring finding that meets the criteria (review type is in the approved list, finding status is Active or Elevated Deficiency, and monitoring goal creation is enabled), the system automatically creates a **monitoring goal** on that recipient's record.
+  </Step>
+  <Step title="Specialists attach citations to objectives">
+    When writing an activity report for a recipient with an open monitoring goal, specialists can select specific regulatory citations tied to the finding. Citations are available for grants with an open (not Closed or Suspended) monitoring goal and for findings with an active or not-yet-delivered review.
+  </Step>
+</Steps>
+
+### Monitoring goal behavior
+
+Monitoring goals are marked distinctly from other goals — their names begin with **(Monitoring)**. This makes them easy to identify on a recipient's record and in reports.
+
+If you change the recipient on an activity report after a monitoring goal has been entered, the monitoring goal, its objectives, and any selected citations will be cleared. The system shows a confirmation prompt before proceeding.
+
+### Viewing monitoring data on a recipient profile
+
+The **Monitoring** tab on a recipient record shows compliance data from IT-AMS, organized in two views:
+
+- **View by review name**: Displays each review conducted, the review type, status, and associated findings.
+- **View by citation number**: Displays individual regulatory citations, which reviews they appear in, and the TTA provided against each citation.
+
+This view helps specialists understand the full compliance picture for a recipient before planning or documenting TTA.

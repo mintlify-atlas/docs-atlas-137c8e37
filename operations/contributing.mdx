@@ -1,0 +1,161 @@
+---
+title: "Contributing"
+description: "Code style, testing expectations, and pull request workflow for contributors"
+---
+
+## Getting started
+
+<CardGroup cols={3}>
+  <Card title="Dev setup" icon="laptop" href="/dev-setup">
+    Set up your local environment before making changes.
+  </Card>
+  <Card title="Tech stack" icon="layer-group" href="/architecture/tech-stack">
+    Review current technology versions and dependencies.
+  </Card>
+  <Card title="Command reference" icon="terminal" href="/operations/testing">
+    Quick reference for Yarn scripts, Docker commands, and database operations.
+  </Card>
+</CardGroup>
+
+## Code style
+
+- **Prefer TypeScript** for new backend files.
+- Follow existing patterns in the surrounding code before introducing new styles.
+- Reuse existing components and hooks before creating new ones.
+- All changes must pass lint checks before merging.
+
+```bash
+# Lint backend and frontend
+yarn lint:all
+
+# Auto-fix lint issues
+yarn lint:fix:all
+```
+
+### Frontend conventions
+
+- Use `@trussworks/react-uswds` components.
+- Use USWDS utility classes instead of authoring new CSS.
+- Keep CSS nesting to one level maximum.
+- Prefer vanilla CSS over SCSS.
+
+### Backend conventions
+
+- Follow the **Routes → Services → Models** layering. Routes call services; services contain business logic; routes do not contain business logic directly.
+- Use Joi for schema validation. See `src/models/hooks/activityReport.js` for an example.
+- Update `docs/openapi/` when API shape changes.
+- Update `docs/adr/` when introducing or changing an architecture decision.
+
+## Testing requirements
+
+- Add or update tests for any behavior change. Documentation-only and formatting changes are exempt.
+- **Prefer unit and integration tests.** Add E2E tests only when a user-facing flow changes.
+- **Never make network calls in unit tests.** Mock external services.
+- All tests run against the same shared database — always create and destroy your test data explicitly using `beforeAll`/`afterAll` or `beforeEach`/`afterEach`. Never rely on seed data.
+- Use `Promise.all()` for multiple parallel async setup operations.
+
+For detailed testing patterns and database state management helpers, see the [Testing guide](/operations/testing).
+
+## Traps to avoid
+
+<AccordionGroup>
+  <Accordion title="Sequelize enum arrays">
+    Do not use Sequelize enum arrays. A Sequelize bug intermittently returns the wrong data type from enum arrays. Use a joined table instead.
+  </Accordion>
+  <Accordion title="Sequelize hooks that write data">
+    Never perform database writes inside model hooks. Validation in hooks (e.g., `beforeUpdate`) is fine. For updating associated data, do it explicitly in services. Hooks that write data obfuscate operations and produce unexpected states.
+  </Accordion>
+  <Accordion title="SQL injection in filters">
+    Filters are derived from URLs. Using `sequelize.escape` alone is insufficient. Always independently validate the expected type of each filter value — for example, confirm all region IDs are numbers — before using them in queries.
+  </Accordion>
+  <Accordion title="WYSIWYG editors and autosave">
+    Disable autosave on any form that contains a React Draft WYSIWYG editor. Autosave calls `reset()`, which destroys the editor's cursor position and any in-progress text. See `frontend/src/utils/formRichTextEditorHelper.js` for the guard pattern.
+  </Accordion>
+  <Accordion title="Dates in JSONB fields">
+    Dates stored in JSONB fields use `MM/DD/YYYY` format. When sorting or comparing these values in SQL, use `TO_DATE(field, 'MM/DD/YYYY')` rather than `CAST(field AS DATE)`. PostgreSQL's `CAST AS DATE` expects ISO format and throws error code `22007` on `MM/DD/YYYY` values. Guard against empty strings with `NULLIF`:
+
+    ```sql
+    TO_DATE(NULLIF(field, ''), 'MM/DD/YYYY')
+    ```
+
+    See `src/scopes/trainingReports/startDate.js` for reference examples.
+  </Accordion>
+  <Accordion title="Cron jobs and worker instances">
+    Only worker instance 0 runs cron jobs. Never register the same cron job in a way that could run on multiple worker instances simultaneously.
+  </Accordion>
+</AccordionGroup>
+
+## Pull request workflow
+
+<Steps>
+  <Step title="Create a feature branch from main">
+    ```bash
+    git checkout main && git pull
+    git checkout -b feature/your-branch-name
+    ```
+  </Step>
+  <Step title="Make your changes">
+    Ensure tests pass and lint is clean before opening a PR:
+
+    ```bash
+    yarn lint:all
+    yarn test:all
+    ```
+  </Step>
+  <Step title="Open a PR using the PR template">
+    The template includes checklists for review, accessibility, and deploy steps. Fill out all relevant sections.
+
+    **PR checklist highlights:**
+    - Meets issue acceptance criteria
+    - JIRA ticket status updated
+    - Code is meaningfully tested
+    - Meets accessibility standards (WCAG 2.1 Levels A and AA)
+    - API documentation updated (if applicable)
+    - Logical Data Model updated (if applicable)
+    - ADRs written for major infrastructure decisions
+  </Step>
+  <Step title="Request a review">
+    PRs require at least one review before merging. Tag the team in the `#acf-head-start-eng` Slack channel if you need a reviewer.
+
+    For production deploys, follow this sequence:
+    1. Open PR as **Draft**
+    2. Complete staging smoke test
+    3. Transition PR to **Open**
+    4. Add reviewer (Slack notification triggers on reviewer add)
+  </Step>
+</Steps>
+
+## Migrations
+
+When your change requires a schema update:
+
+```bash
+# Generate a new migration file (use verb_object_table naming)
+yarn db:migrate:create -- --name add_new_field_to_table
+
+# Apply migrations (also runs the logical data model update)
+yarn db:migrate
+
+# Revert the last migration
+yarn db:migrate:undo
+```
+
+<Warning>
+  Always include reversible `down` logic in migrations. Prefer transactions for multi-step writes.
+</Warning>
+
+## Pre-commit hooks
+
+The repository includes a pre-commit hook that runs `terraform fmt` on staged Terraform files. To enable it:
+
+```bash
+chmod 755 .githooks/pre-commit
+git config core.hooksPath .githooks
+```
+
+If you are already using custom git hooks, merge the `.githooks/pre-commit` contents into your existing hook.
+
+## Getting help
+
+- Reach out in the `#acf-head-start-eng` Slack channel.
+- Open a GitHub issue in the [HHS/Head-Start-TTADP repository](https://github.com/HHS/Head-Start-TTADP).

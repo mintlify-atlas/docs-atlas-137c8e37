@@ -1,0 +1,113 @@
+---
+title: "Goals API"
+description: "Create and manage TTA goals for Head Start recipients"
+---
+
+Goals represent long-term desired outcomes for a grantee recipient. They are associated with recipients and can be linked to activity reports and objectives.
+
+## Goal statuses
+
+Goals move through the following statuses:
+
+| Status | Description |
+|---|---|
+| `Not Started` | Goal has been created but work has not yet begun. |
+| `In Progress` | Active work is being done toward this goal. |
+| `Suspended` | Work has been paused. |
+| `Closed` | Goal has been completed or is no longer active. |
+
+## Goal object
+
+<ResponseField name="id" type="number">
+  Goal database ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The aim or purpose of the goal.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current state of the goal. One of `Not Started`, `In Progress`, `Suspended`, or `Closed`.
+</ResponseField>
+
+<ResponseField name="timeframe" type="string">
+  Expected completion timeframe. Imported from HSES; not currently displayed in the Smart Hub UI.
+</ResponseField>
+
+<ResponseField name="isFromSmartsheetTtaPlan" type="boolean">
+  `true` if the goal originated from a Smartsheet TTA plan; `false` if created directly in Smart Hub.
+</ResponseField>
+
+## Relationships
+
+Goals are surfaced in two places in the API:
+
+- **Activity report goals** — `GET /activity-reports/goals?grantIds=[]` returns goals for a set of grants, formatted for use in the report form. See [Activity reports API](/api/activity-reports).
+- **Recipient goals** — `GET /recipient/goals/{recipientId}` returns all goals for a recipient. See [Recipients API](/api/recipients).
+
+---
+
+## Update goal status
+
+```
+PUT /goals/changeStatus
+```
+
+Updates the status of one or more goals. All goal IDs must belong to the same recipient and you must have `canChangeStatus` permission on each goal.
+
+### Request body
+
+<ParamField body="goalIds" type="number[]" required>
+  Array of goal database IDs to update.
+</ParamField>
+
+<ParamField body="newStatus" type="string" required>
+  The new status. One of `Not Started`, `In Progress`, `Suspended`, or `Closed`.
+</ParamField>
+
+<ParamField body="oldStatus" type="string">
+  The current status of the goals (used for audit trail).
+</ParamField>
+
+<ParamField body="closeSuspendReason" type="string">
+  Required when `newStatus` is `Suspended` or `Closed`. The reason for suspending or closing the goal.
+</ParamField>
+
+<ParamField body="closeSuspendContext" type="string">
+  Additional context for why the goal is being suspended or closed.
+</ParamField>
+
+Returns the updated goal objects on success. Returns `400` if an ID is not found, `401` if you lack permission to change status.
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/goals/changeStatus \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{"goalIds": [42, 43], "newStatus": "In Progress", "oldStatus": "Not Started"}'
+```
+
+<Note>
+  When setting `newStatus` to `Suspended`, all objectives with status `In Progress` under the affected goals are automatically suspended as well.
+</Note>
+
+### Response
+
+<ResponseField name="id" type="number">
+  Goal database ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The aim or purpose of the goal.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Updated status of the goal.
+</ResponseField>
+
+<ResponseField name="timeframe" type="string">
+  Expected completion timeframe.
+</ResponseField>
+
+<ResponseField name="isFromSmartsheetTtaPlan" type="boolean">
+  Whether the goal originated from a Smartsheet TTA plan.
+</ResponseField>

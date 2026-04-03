@@ -1,0 +1,594 @@
+---
+title: "Activity reports API"
+description: "Create, retrieve, update, and manage TTA activity reports via the API"
+---
+
+Activity reports record TTA activities that specialists complete with one or more Head Start grantee recipients or other entities.
+
+## List activity reports
+
+```
+GET /activity-reports
+```
+
+Returns a list of activity reports matching the supplied filters.
+
+### Query parameters
+
+<ParamField query="reportId.in" type="string[]">
+  Include reports whose ID partially matches one of these values.
+</ParamField>
+
+<ParamField query="reportId.nin" type="string[]">
+  Exclude reports whose ID partially matches one of these values.
+</ParamField>
+
+<ParamField query="recipient.in" type="string[]">
+  Include reports with a recipient name that partially matches one of these values.
+</ParamField>
+
+<ParamField query="recipient.nin" type="string[]">
+  Exclude reports with a recipient name that partially matches one of these values.
+</ParamField>
+
+<ParamField query="creator.in" type="string[]">
+  Include reports with an author name that partially matches one of these values.
+</ParamField>
+
+<ParamField query="creator.nin" type="string[]">
+  Exclude reports with an author name that partially matches one of these values.
+</ParamField>
+
+<ParamField query="topic.in" type="string[]">
+  Include reports with a topic that partially matches one of these values.
+</ParamField>
+
+<ParamField query="topic.nin" type="string[]">
+  Exclude reports with a topic that partially matches one of these values.
+</ParamField>
+
+<ParamField query="collaborators.in" type="string[]">
+  Include reports with a collaborator name that partially matches one of these values.
+</ParamField>
+
+<ParamField query="collaborators.nin" type="string[]">
+  Exclude reports with a collaborator name that partially matches one of these values.
+</ParamField>
+
+<ParamField query="startDate.bef" type="string">
+  Include reports with a start date before this ISO 8601 value.
+</ParamField>
+
+<ParamField query="startDate.aft" type="string">
+  Include reports with a start date after this ISO 8601 value.
+</ParamField>
+
+<ParamField query="startDate.win" type="string">
+  Include reports with a start date within a range. Format: `YYYY/MM/DD-YYYY/MM/DD`. Example: `2023/01/01-2023/12/31`.
+</ParamField>
+
+<ParamField query="lastSaved.bef" type="string">
+  Include reports last saved before this ISO 8601 value.
+</ParamField>
+
+<ParamField query="lastSaved.aft" type="string">
+  Include reports last saved after this ISO 8601 value.
+</ParamField>
+
+<ParamField query="lastSaved.win" type="string">
+  Include reports last saved within a range. Format: `YYYY/MM/DD-YYYY/MM/DD`.
+</ParamField>
+
+### Response
+
+Returns an array of `shortActivityReport` objects.
+
+<ResponseField name="id" type="number">
+  Report database ID.
+</ResponseField>
+
+<ResponseField name="regionId" type="number">
+  Home region ID of the activity report author.
+</ResponseField>
+
+<ResponseField name="startDate" type="string">
+  Date the activity started.
+</ResponseField>
+
+<ResponseField name="lastSaved" type="string">
+  Timestamp of the most recent save.
+</ResponseField>
+
+<ResponseField name="topics" type="string[]">
+  Topics covered during the TTA.
+</ResponseField>
+
+<ResponseField name="activityRecipients" type="object[]">
+  Recipients (grantees or other entities) associated with this report.
+</ResponseField>
+
+<ResponseField name="collaborators" type="object[]">
+  Collaborating users on this report.
+</ResponseField>
+
+<ResponseField name="calculatedStatus" type="string">
+  Current state of the report. One of `deleted`, `draft`, `submitted`, `needs_action`, `approved`.
+</ResponseField>
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/activity-reports \
+  --cookie "session=<your-session>" \
+  "?startDate.aft=2023-01-01&topic.in=Safety"
+```
+
+---
+
+## Create an activity report
+
+```
+POST /activity-reports
+```
+
+Creates a new activity report. The request body is an `activityReport` object.
+
+### Request body
+
+<ParamField body="displayId" type="string">
+  Human-readable report ID of the form `R[Region]-AR-[ID]`. Assigned by the server — do not supply on creation.
+</ParamField>
+
+<ParamField body="userId" type="number">
+  ID of the report author.
+</ParamField>
+
+<ParamField body="resourcesUsed" type="string">
+  List of URLs used in the activity.
+</ParamField>
+
+<ParamField body="additionalNotes" type="string">
+  Any additional information about the report not captured elsewhere.
+</ParamField>
+
+<ParamField body="numberOfParticipants" type="number">
+  Number of people present at the activity.
+</ParamField>
+
+<ParamField body="deliveryMethod" type="string">
+  How the activity was conducted — `virtual` or `in-person`.
+</ParamField>
+
+<ParamField body="duration" type="number">
+  Duration of the activity in hours.
+</ParamField>
+
+<ParamField body="startDate" type="string">
+  Activity start date.
+</ParamField>
+
+<ParamField body="endDate" type="string">
+  Activity end date.
+</ParamField>
+
+<ParamField body="activityRecipientType" type="string">
+  Recipient type — `grant` or `other-entity`.
+</ParamField>
+
+<ParamField body="requester" type="string">
+  Who requested the TTA — `recipient` or `regional office`.
+</ParamField>
+
+<ParamField body="programTypes" type="string[]">
+  Type of recipient program (e.g., `Head Start`, `Early Head Start`).
+</ParamField>
+
+<ParamField body="targetPopulations" type="string[]">
+  Target populations for the activity.
+</ParamField>
+
+<ParamField body="reason" type="string[]">
+  Reasons the activity was conducted.
+</ParamField>
+
+<ParamField body="context" type="string">
+  Additional context the author wants to provide.
+</ParamField>
+
+<ParamField body="participants" type="string[]">
+  Roles of the people attending the TTA.
+</ParamField>
+
+<ParamField body="topics" type="string[]">
+  Topics covered during the TTA.
+</ParamField>
+
+<ParamField body="approverUserIds" type="number[]">
+  User IDs of managers assigned to approve the report. Omitting a previously submitted user ID will remove that manager as an approver.
+</ParamField>
+
+<ParamField body="ttaType" type="string[]">
+  Type of activity — `Training`, `Technical Assistance`, or both.
+</ParamField>
+
+<ParamField body="specialistNextSteps" type="object[]">
+  Next-step notes for the specialist.
+</ParamField>
+
+<ParamField body="recipientNextSteps" type="object[]">
+  Next-step notes assigned to the recipient.
+</ParamField>
+
+```bash
+curl -X POST https://tta-smarthub-staging.app.cloud.gov/activity-reports \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "activityRecipientType": "grant",
+    "startDate": "2024-03-15",
+    "endDate": "2024-03-15",
+    "duration": 2,
+    "deliveryMethod": "virtual",
+    "numberOfParticipants": 12,
+    "topics": ["Safety Practices"],
+    "ttaType": ["Technical Assistance"]
+  }'
+```
+
+---
+
+## Get an activity report
+
+```
+GET /activity-reports/{activityReportId}
+```
+
+Returns the full `activityReport` object for the given ID.
+
+<ParamField path="activityReportId" type="number" required>
+  Numeric database ID of the activity report.
+</ParamField>
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/activity-reports/42 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Update an activity report
+
+```
+PUT /activity-reports/{activityReportId}
+```
+
+Updates an existing activity report. Supply the full updated `activityReport` object in the request body.
+
+<ParamField path="activityReportId" type="number" required>
+  Numeric database ID of the activity report to update.
+</ParamField>
+
+<Note>
+  Reports in `submitted` status are not editable. Use the [reset endpoint](#reset-an-activity-report) to move a report back to `draft` before making further edits.
+</Note>
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/activity-reports/42 \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{"duration": 3, "topics": ["Safety Practices", "Nutrition"]}'
+```
+
+---
+
+## Delete an activity report
+
+```
+DELETE /activity-reports/{activityReportId}
+```
+
+Soft-deletes the activity report by setting its status to `deleted`.
+
+<ParamField path="activityReportId" type="number" required>
+  Numeric database ID of the report to delete.
+</ParamField>
+
+Returns `204 No Content` on success. Returns `403` if you do not have permission to delete the report.
+
+```bash
+curl -X DELETE https://tta-smarthub-staging.app.cloud.gov/activity-reports/42 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Submit an activity report for review
+
+```
+PUT /activity-reports/{activityReportId}/submit
+```
+
+Assigns approving managers and submits the report for their review. The report's `calculatedStatus` transitions from `draft` to `submitted`.
+
+<ParamField path="activityReportId" type="number" required>
+  Numeric database ID of the report to submit.
+</ParamField>
+
+<ParamField body="approverUserIds" type="number[]" required>
+  Array of user IDs of managers assigned to approve the report. Omitting a previously submitted user ID removes that manager as an approver.
+</ParamField>
+
+<ParamField body="additionalNotes" type="string">
+  Contextual notes from the author/collaborators for the approving manager(s).
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="number">
+  Primary key of the submitted activity report.
+</ResponseField>
+
+<ResponseField name="approvers" type="object[]">
+  Updated list of manager reviews.
+
+  <Expandable title="approver properties">
+    <ResponseField name="id" type="number">
+      Approver record ID.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Review status: `approved`, `needs_action`, or `null` (pending).
+    </ResponseField>
+    <ResponseField name="note" type="string">
+      Manager feedback notes.
+    </ResponseField>
+    <ResponseField name="user" type="object">
+      <Expandable title="user properties">
+        <ResponseField name="id" type="number">
+          Manager's user ID.
+        </ResponseField>
+        <ResponseField name="name" type="string">
+          Manager's full name.
+        </ResponseField>
+        <ResponseField name="role" type="string[]">
+          Manager's roles.
+        </ResponseField>
+        <ResponseField name="fullName" type="string">
+          Name and role combined. Example: `Hermione Granger, System Specialist`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="calculatedStatus" type="string">
+  Updated status of the report. One of `deleted`, `draft`, `submitted`, `needs_action`, `approved`.
+</ResponseField>
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/activity-reports/42/submit \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{"approverUserIds": [7, 12], "additionalNotes": "Ready for review."}'
+```
+
+---
+
+## Review an activity report
+
+```
+PUT /activity-reports/{activityReportId}/review
+```
+
+Allows an approving manager to approve a report or flag it as needing further action.
+
+<ParamField path="activityReportId" type="number" required>
+  Numeric database ID of the report to review.
+</ParamField>
+
+<ParamField body="status" type="string" required>
+  Review decision. Must be `approved` or `needs_action`.
+</ParamField>
+
+<ParamField body="note" type="string">
+  Manager feedback relating to the review decision.
+</ParamField>
+
+<ParamField body="approvedAtTimezone" type="string">
+  IANA timezone for the approval timestamp (e.g., `America/New_York`). Required when `status` is `approved`.
+</ParamField>
+
+Returns the updated `approver` object on success.
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/activity-reports/42/review \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "approved", "approvedAtTimezone": "America/Chicago"}'
+```
+
+---
+
+## Unlock an activity report
+
+```
+PUT /activity-reports/{activityReportId}/unlock
+```
+
+Unlocks an approved report, resetting the report status and all approver statuses to `needs_action`. Requires the `UNLOCK_APPROVED_REPORTS` scope permission.
+
+<ParamField path="activityReportId" type="number" required>
+  Numeric database ID of the report to unlock.
+</ParamField>
+
+Returns `204` on success, `403` if you lack the required permission.
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/activity-reports/42/unlock \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Reset an activity report
+
+```
+PUT /activity-reports/{activityReportId}/reset
+```
+
+Resets a submitted report back to `draft` status so it can be edited again.
+
+<ParamField path="activityReportId" type="number" required>
+  Numeric database ID of the report to reset.
+</ParamField>
+
+Returns the full `activityReport` object with `calculatedStatus: "draft"`.
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/activity-reports/42/reset \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get activity report alerts
+
+```
+GET /activity-reports/alerts
+```
+
+Returns reports that need your attention. A report is included if:
+
+- It has not been approved **and** you are the author or a collaborator, or
+- You are the approving manager and the report needs approval.
+
+Supports the same filter parameters as [GET /activity-reports](#list-activity-reports), plus `status.in` and `status.nin` filters.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/activity-reports/alerts \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Download activity reports
+
+```
+GET /activity-reports/download
+```
+
+Downloads one or more reports by ID in JSON or CSV format.
+
+<ParamField query="report" type="integer[]" required>
+  IDs of reports to include. Repeat the parameter for multiple reports: `?report=1&report=2`.
+</ParamField>
+
+<ParamField query="format" type="string" default="json">
+  Output format. One of `json` or `csv`.
+</ParamField>
+
+```bash
+# Download two reports as CSV
+curl "https://tta-smarthub-staging.app.cloud.gov/activity-reports/download?report=1&report=2&format=csv" \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get goals for activity report
+
+```
+GET /activity-reports/goals
+```
+
+Returns all goals for the specified grant IDs, formatted for use in the activity report form.
+
+<ParamField query="grantIds" type="number[]">
+  Array of grant IDs to fetch goals for.
+</ParamField>
+
+Returns an array of `goal` objects.
+
+```bash
+curl "https://tta-smarthub-staging.app.cloud.gov/activity-reports/goals?grantIds=10&grantIds=11" \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get activity report by display ID
+
+```
+GET /api/v1/activity-reports/display/{displayId}
+```
+
+External API endpoint that retrieves a single activity report using its human-readable display ID. Authenticated with a Bearer token.
+
+<Warning>
+  This endpoint has not yet been fully implemented. The spec is finalized but the response data may be incomplete.
+</Warning>
+
+<ParamField path="displayId" type="string" required>
+  Human-readable display ID of the form `R[Region]-AR-[ID]`. Example: `R08-AR-20`.
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="object">
+  The activity report matching the display ID.
+</ResponseField>
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/api/v1/activity-reports/display/R08-AR-20 \
+  -H "Authorization: Bearer <your-hses-token>"
+```
+
+| Code | Meaning |
+|---|---|
+| `200` | Report found and returned. |
+| `401` | Token is missing or did not map to a known user. |
+| `403` | User lacks permission to view this resource. |
+| `404` | No report found with the given display ID. |
+| `500` | Unexpected server error. |
+
+---
+
+## Get potential approvers
+
+```
+GET /activity-reports/approvers
+```
+
+Returns users who can approve reports in the specified region.
+
+<ParamField query="region" type="integer">
+  Region ID to filter approvers by.
+</ParamField>
+
+Returns an array of `selectableUser` objects with `id` and `name` fields.
+
+---
+
+## Get potential activity recipients
+
+```
+GET /activity-reports/activity-recipients
+```
+
+Returns all possible activity recipients (grants and other entities) that can be added to a report.
+
+### Response
+
+<ResponseField name="grants" type="object">
+  Grouped recipient grants, keyed by recipient name.
+
+  <Expandable title="properties">
+    <ResponseField name="name" type="string">
+      Recipient name.
+    </ResponseField>
+    <ResponseField name="grants" type="object[]">
+      Grants belonging to this recipient. Each has `activityRecipientId` and `name`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="otherEntities" type="object[]">
+  Other entities that can be added as activity recipients. Each has `activityRecipientId` and `name`.
+</ResponseField>

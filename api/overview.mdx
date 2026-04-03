@@ -1,0 +1,101 @@
+---
+title: "API overview"
+description: "Introduction to the TTA Smart Hub REST API — base URLs, authentication, and response formats"
+---
+
+The TTA Smart Hub API provides programmatic access to activity reports, recipients, goals, training events, and session reports managed by Office of Head Start specialists. All responses are JSON.
+
+<Info>
+  The API includes two distinct layers: an internal API used by the React frontend, and an external-facing API namespaced under `/api/v1`. See [ADR 0015](https://github.com/HHS/Head-Start-TTADP/blob/main/docs/adr/0015-external-facing-api-design-and-implementation.md) for design rationale.
+</Info>
+
+## Base URLs
+
+| Environment | Base URL |
+|---|---|
+| Local development | `http://localhost:8080` |
+| Backend container | `http://backend:8080` |
+| Sandbox | `https://tta-smarthub-sandbox.app.cloud.gov` |
+| Development | `https://tta-smarthub-dev.app.cloud.gov` |
+| Staging | `https://tta-smarthub-staging.app.cloud.gov` |
+
+All API paths are relative to these base URLs. For example, the full URL for listing activity reports in staging is:
+
+```
+https://tta-smarthub-staging.app.cloud.gov/activity-reports
+```
+
+The external-facing API is namespaced under `/api/v1`:
+
+```
+https://tta-smarthub-staging.app.cloud.gov/api/v1/activity-reports/display/{displayId}
+```
+
+## Authentication
+
+The API supports two authentication methods.
+
+**Session cookie** (`cookieAuth`) — obtained after logging in via HSES at the `/login` endpoint. The session is stored in a cookie named `session`. This method is used by the TTA Hub web application.
+
+**Bearer token** (`bearerAuth`) — pass an HSES token in the `Authorization` HTTP header. Used by the external `/api/v1` endpoints.
+
+```bash
+# Session cookie (set automatically after login)
+curl https://tta-smarthub-staging.app.cloud.gov/activity-reports \
+  --cookie "session=<your-session-cookie>"
+
+# Bearer token (for /api/v1 endpoints)
+curl https://tta-smarthub-staging.app.cloud.gov/api/v1/activity-reports/display/R08-AR-20 \
+  -H "Authorization: Bearer <your-hses-token>"
+```
+
+See [Authentication](/api/authentication) for full details.
+
+## Response format
+
+All responses are `application/json`. The internal API returns objects directly. The external `/api/v1` API wraps responses in a `data` envelope following [JSON:API](https://jsonapi.org/) conventions:
+
+```json
+{
+  "data": {
+    "id": "R08-AR-20",
+    ...
+  }
+}
+```
+
+## Common response codes
+
+| Code | Meaning |
+|---|---|
+| `200` | Request succeeded. Response body contains the requested resource. |
+| `201` | Resource created successfully. |
+| `204` | Request succeeded with no response body (e.g., delete, unsubscribe). |
+| `400` | Bad request — missing or malformed parameters. |
+| `401` | Unauthenticated — token is missing or invalid. |
+| `403` | Forbidden — authenticated but lacking permission for this resource. |
+| `404` | Resource not found. |
+| `500` | Unexpected server error. |
+
+## API sections
+
+<CardGroup cols={2}>
+  <Card title="Activity reports" icon="file-lines" href="/api/activity-reports">
+    Create, retrieve, update, submit, and review TTA activity reports.
+  </Card>
+  <Card title="Recipients" icon="users" href="/api/recipients">
+    Search and retrieve Head Start grantee recipient profiles and grants.
+  </Card>
+  <Card title="Goals" icon="bullseye" href="/api/goals">
+    Create and manage TTA goals for Head Start recipients.
+  </Card>
+  <Card title="Events and sessions" icon="calendar" href="/api/events-and-sessions">
+    Manage training events and associated session reports.
+  </Card>
+  <Card title="Users" icon="user" href="/api/users">
+    Retrieve user information, settings, and dashboard widget data.
+  </Card>
+  <Card title="Files" icon="paperclip" href="/api/files">
+    Upload and manage file attachments for activity reports.
+  </Card>
+</CardGroup>

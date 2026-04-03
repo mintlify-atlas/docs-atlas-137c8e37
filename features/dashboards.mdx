@@ -1,0 +1,126 @@
+---
+title: "Dashboards"
+description: "Regional and QA dashboards with analytics, data widgets, and export capabilities"
+keywords: ["dashboard", "regional dashboard", "QA dashboard", "analytics", "widgets", "export", "recipient spotlight", "monitoring"]
+---
+
+The Smart Hub provides two primary dashboards — the **Regional Dashboard** and the **QA Dashboard** — that give specialists, managers, and federal staff aggregated views of TTA activity across a region. Both dashboards support filtering and data export.
+
+## Regional dashboard
+
+The Regional Dashboard is the main analytics hub for TTA activity in a region. It is divided into tabs, each presenting a different lens on the data.
+
+### Activity reports tab
+
+The Activity Reports tab shows aggregate data from approved activity reports for the selected filters.
+
+<CardGroup cols={2}>
+  <Card title="Overview stats" icon="chart-bar">
+    Displays top-line totals: recipients served, grants served, activity reports submitted, total participants, and total hours of TTA.
+  </Card>
+  <Card title="Standard goal list" icon="list-check">
+    Shows the OHS standard goals being tracked across the filtered reports, helping managers see goal coverage across the region.
+  </Card>
+  <Card title="Hours and recipient graph" icon="chart-line">
+    A time-series visualization of total TTA hours and number of recipients served over the selected date range.
+  </Card>
+  <Card title="Topic frequency graph" icon="tags">
+    A bar chart showing how frequently each topic area appeared in activity reports, sorted from most to least common.
+  </Card>
+</CardGroup>
+
+Below the widgets, a paginated table lists all activity reports matching the current filters. You can sort the table by any column and export the results to CSV.
+
+### Training reports tab
+
+The Training Reports tab presents data aggregated from submitted session reports.
+
+<CardGroup cols={2}>
+  <Card title="Training overview" icon="presentation-screen">
+    Displays event-level totals: number of training events, sessions, participants, and total hours of training.
+  </Card>
+  <Card title="Goal categories in sessions" icon="bullseye-arrow">
+    Lists the standard goal categories referenced across training sessions, with session counts per category.
+  </Card>
+  <Card title="Hours by National Center" icon="building-columns">
+    A bar chart showing training hours broken down by National Center. Only populated for events organized with National Center involvement.
+  </Card>
+  <Card title="TR sessions by topic" icon="diagram-project">
+    A vertical bar chart showing the number of training report sessions per topic area.
+  </Card>
+</CardGroup>
+
+A sortable table of training events and sessions appears below the widgets.
+
+### Monitoring tab
+
+<Note>
+  The Monitoring tab on the Regional Dashboard is controlled by a feature flag and may not be visible in all environments.
+</Note>
+
+When enabled, the Monitoring tab surfaces IT-AMS compliance data aggregated across the region, giving managers a regional view of open findings and monitoring goals.
+
+### Recipient spotlight tab
+
+The Recipient Spotlight tab highlights individual recipients within the region. Each recipient card shows:
+
+- Total hours of TTA received
+- Number of activity reports
+- Number of participants served
+- Last activity date
+
+Cards can be filtered by region and other criteria. This view is useful for identifying recipients who have received significant TTA support or who may need attention.
+
+## QA dashboard
+
+The QA Dashboard provides quality assurance metrics for program managers and federal staff. It defaults to the last 12 months of data and supports filtering by region, date range, and other parameters.
+
+### Overview metrics
+
+The QA overview displays three key percentages:
+
+| Metric | Description |
+|---|---|
+| **Recipients with no TTA** | Percentage of active recipients in the region who have not received any TTA in the selected period. |
+| **Recipients with OHS standard FEI goal** | Percentage of eligible recipients who have the Family Engagement Initiative standard goal. |
+| **Recipients with OHS standard CLASS goal** | Percentage of eligible recipients who have the CLASS standard goal. |
+
+### QA widgets
+
+<AccordionGroup>
+  <Accordion title="Delivery method breakdown">
+    A graph showing the split of activity reports by delivery method — in person, virtual, and hybrid — for the selected filters.
+  </Accordion>
+  <Accordion title="Activity reports by specialist role">
+    A bar chart showing how many activity reports each specialist role type has submitted, letting managers assess workload distribution.
+  </Accordion>
+  <Accordion title="Root cause of FEI goals">
+    A breakdown of the root causes cited for Family Engagement Initiative goals across the region, sorted alphabetically. Helps identify common systemic issues.
+  </Accordion>
+  <Accordion title="Approval rate by deadline">
+    Tracks whether activity reports are being approved within the expected timeframe. This widget supports only region-level filtering; other filters are noted as not applicable when selected.
+  </Accordion>
+</AccordionGroup>
+
+### Recipient-level QA views
+
+The QA Dashboard also includes dedicated pages for deeper analysis:
+
+- **Recipients with no TTA**: A list of active recipients who have not received TTA in the selected period, with last contact date where available.
+- **Recipients with CLASS scores and goals**: Displays CLASS observation scores alongside goal data for recipients, enabling managers to connect observational data with the TTA being provided.
+- **Recipients with OHS standard FEI goal**: Shows recipients that have the FEI standard goal, along with root cause data and goal progress.
+
+## Filtering dashboards
+
+Both dashboards include a filter panel that lets you narrow data by:
+
+- **Region** — select one or more OHS regions
+- **Date range** — set a start and end date for the data window
+- **Specialist name** — filter to a specific specialist's reports (Regional Dashboard)
+- **Grant, recipient, program type, and other dimensions** depending on the tab
+
+Filters persist within your session. When you navigate away and return, your previous filter selections are restored.
+
+## Exporting data
+
+Most data tables on both dashboards include an **Export to CSV** option. Click the export button on any table widget to download the currently filtered and paginated data as a CSV file, which you can open in Excel or any spreadsheet application.

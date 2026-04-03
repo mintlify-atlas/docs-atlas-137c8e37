@@ -1,0 +1,148 @@
+---
+title: "Worker queues"
+description: "Background job processing with Bull queues and Redis for file scanning, notifications, and data imports"
+---
+
+The TTA Smart Hub runs background jobs through Bull queues backed by Redis. The worker is a separate process from the API server, deployed as its own Cloud Foundry application instance.
+
+## Architecture
+
+```
+                  Redis
+                    │
+     ┌──────────────┼──────────────┐
+     │              │              │
+  Scan Q        Resource Q    Notification Q
+     │              │              │
+     └──────────────┼──────────────┘
+                    │
+             Worker Process
+           (src/worker.ts)
+           throng → N workers
+```
+
+The worker entry point is `src/worker.ts`. It uses [`throng`](https://github.com/hunterloftis/throng) to spawn multiple concurrent worker processes (`WORKER_CONCURRENCY`, default `2`). Each throng worker runs all queue processors.
+
+<Warning>
+  Only the worker instance where `CF_INSTANCE_INDEX === '0'` registers and runs cron jobs. Never duplicate cron registration across instances — it will cause jobs to fire multiple times.
+</Warning>
+
+## Queues
+
+<AccordionGroup>
+  <Accordion title="Scan queue — ClamAV malware scanning">
+    **Processor:** `src/services/scanQueue.js` (via `processScanQueue`)
+
+    Scans user-uploaded files for malware using ClamAV. Scanning runs asynchronously so it does not block the file upload response. If the scan service is unavailable, Bull retries the job automatically.
+
+    This queue satisfies the NIST 800-53 RA-5 vulnerability scanning control (see [ADR 0013](https://github.com/HHS/Head-Start-TTADP/blob/main/docs/adr/0013-add-job-queue-and-worker.md)).
+  </Accordion>
+
+  <Accordion title="S3 queue — file storage operations">
+    **Processor:** `src/services/s3Queue.js` (via `processS3Queue`)
+
+    Handles asynchronous operations against AWS S3, including post-scan file management (moving files to their final bucket location after a clean scan result).
+  </Accordion>
+
+  <Accordion title="Resource queue — reference data">
+    **Processor:** `src/services/resourceQueue.js` (via `processResourceQueue`)
+
+    Processes reference data imports and updates. The `src/workers/referenceData.ts` file contains the job handler logic.
+  </Accordion>
+
+  <Accordion title="Notification queue — email">
+    **Processor:** `src/lib/mailer.js` (via `processNotificationQueue`)
+
+    Sends transactional email notifications (report submission, approval, collaborator invites, etc.) using Nodemailer. Email delivery attempts are logged to the `MailerLog` table for auditability.
+  </Accordion>
+
+  <Accordion title="Maintenance queue — scheduled jobs">
+    **Processor:** `src/lib/maintenance.js` (via `processMaintenanceQueue`)
+
+    Runs periodic maintenance tasks such as database cleanup and data reconciliation. Cron scheduling is handled by `runMaintenanceCronJobs` using Eastern Time (`America/New_York`).
+
+    Cron enrollment is guarded:
+
+    ```typescript
+    if ((process.env.CF_INSTANCE_INDEX === '0') || isTrue('FORCE_CRON')) {
+      await executeCronEnrollmentFunctions(...);
+      runMaintenanceCronJobs(timezone);
+    }
+    ```
+
+    Set `FORCE_CRON=true` to run cron jobs on a non-zero instance (useful for local testing).
+  </Accordion>
+</AccordionGroup>
+
+## Worker files
+
+| File | Purpose |
+|------|---------|
+| `src/worker.ts` | Entry point — wires up all queue processors and starts throng |
+| `src/workers/files.js` | File-related job handlers (used by Scan and S3 queues) |
+| `src/workers/referenceData.ts` | Reference data import job handler |
+| `src/workers/transactionWrapper.ts` | Wraps job handlers in a Sequelize transaction |
+
+## Starting the worker
+
+<Tabs>
+  <Tab title="Local (watch mode)">
+    ```bash
+    yarn start:worker:watch
+    ```
+    Uses `tsx watch` for hot reload during development.
+  </Tab>
+  <Tab title="Production build">
+    ```bash
+    yarn start:worker
+    ```
+    Runs the compiled output at `build/server/src/worker.js`.
+  </Tab>
+  <Tab title="Full local stack">
+    ```bash
+    yarn start:stack:local
+    ```
+    Starts the API server, frontend dev server, and worker together using `concurrently`.
+  </Tab>
+  <Tab title="Docker (full stack)">
+    ```bash
+    yarn docker:start:full
+    # equivalent to: task stack-up-full
+    ```
+    Starts all services including the worker container. Use `yarn docker:start` (`task stack-up`) if you do not need the worker.
+  </Tab>
+</Tabs>
+
+## Environment variables
+
+| Variable | Purpose |
+|----------|---------|
+| `WORKER_CONCURRENCY` | Number of throng worker processes to spawn (default: `2`) |
+| `CF_INSTANCE_INDEX` | Cloud Foundry instance index. Only instance `0` runs cron jobs |
+| `FORCE_CRON` | Set to `true` to run cron jobs regardless of `CF_INSTANCE_INDEX` |
+| `REDIS_URL` | Redis connection string (used by Bull and connect-redis) |
+
+## Bull and Redis
+
+Bull 4 (`bull` package) is used for all queue management. Queues are backed by a shared Redis instance. In Cloud.gov, Redis is a managed service. Locally, Redis runs as a Docker container in the dev stack.
+
+<Note>
+  Bull stores job state (pending, active, completed, failed) in Redis. Failed jobs are retained for inspection. You can connect a Bull dashboard (such as `bull-board`) to the Redis instance to inspect queue state during development.
+</Note>
+
+## Adding a new queue
+
+<Steps>
+  <Step title="Create the queue service">
+    Add a new file in `src/services/` that initializes a Bull queue and exports a `process<Name>Queue` function. Follow the pattern in `src/services/scanQueue.js`.
+  </Step>
+  <Step title="Register the processor in worker.ts">
+    Import and call your `process<Name>Queue` function inside the `start` function in `src/worker.ts`.
+  </Step>
+  <Step title="Enqueue jobs from the API">
+    In your route or service, import the queue and call `queue.add(jobData, options)` to enqueue a job.
+  </Step>
+  <Step title="Handle cron jobs carefully">
+    If your queue needs recurring jobs, register them inside the `CF_INSTANCE_INDEX === '0'` guard in `worker.ts` using `executeCronEnrollmentFunctions`. Never register cron jobs unconditionally.
+  </Step>
+</Steps>

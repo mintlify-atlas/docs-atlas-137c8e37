@@ -1,0 +1,236 @@
+---
+title: "Developer setup"
+description: "Set up a local development environment for the TTA Smart Hub using Docker or native tooling"
+---
+
+The Smart Hub is a full-stack monorepo with an Express API backend, a React SPA frontend, and a Bull/Redis worker. Docker is the primary and recommended way to run the stack locally because it matches the CI environment most closely.
+
+## Prerequisites
+
+Before you start, install the following tools:
+
+<CardGroup cols={2}>
+  <Card title="Docker Desktop" icon="docker">
+    Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Compose v2 on Linux).
+  </Card>
+  <Card title="Node.js 22.22.0" icon="node-js">
+    Install Node.js using the version in `.nvmrc`. Use [nvm](https://github.com/nvm-sh/nvm) to manage versions: `nvm install 22.22.0`.
+  </Card>
+  <Card title="Taskfile" icon="list-check">
+    Install [Taskfile](https://taskfile.dev/) for advanced workflow orchestration. The `yarn docker:*` scripts wrap Taskfile commands.
+  </Card>
+  <Card title="Yarn Classic (v1)" icon="yarn">
+    Yarn v1 is the package manager for this project. Install it with `npm install -g yarn`.
+  </Card>
+</CardGroup>
+
+## Environment configuration
+
+Copy `.env.example` to `.env` and update the required values before starting the stack.
+
+```bash
+cp .env.example .env
+```
+
+Key variables to configure:
+
+| Variable | Description |
+|---|---|
+| `AUTH_CLIENT_ID` | HSES OAuth client ID. Use the `-local` variant for localhost development. |
+| `BYPASS_AUTH` | Set to `true` to skip the HSES login flow locally (never use in production). |
+| `CURRENT_USER_ID` | The user ID to authenticate as when `BYPASS_AUTH=true`. |
+| `FONTAWESOME_NPM_AUTH_TOKEN` | Required to install Font Awesome Pro packages used by the frontend. Get your token from [fontawesome.com/account](https://fontawesome.com/account). |
+| `POSTGRES_PASSWORD` | Password for the local PostgreSQL instance. |
+| `SESSION_SECRET` / `JWT_SECRET` | Secret strings used for session and token signing. Any value works locally. |
+
+<Warning>
+  The `FONTAWESOME_NPM_AUTH_TOKEN` must be set before running `yarn deps`, or the frontend dependency install will fail. Export it in your shell or use `direnv` when not using Task commands.
+</Warning>
+
+## Docker setup (recommended)
+
+<Steps>
+  <Step title="Install dependencies">
+    Install frontend and backend dependencies with a frozen lockfile:
+
+    ```bash
+    yarn deps
+    ```
+  </Step>
+  <Step title="Start the core stack">
+    Start the core services — `frontend`, `backend`, `db` (PostgreSQL), and `redis`:
+
+    ```bash
+    yarn docker:start
+    ```
+
+    The application will be available at `http://localhost:3000`. Tail logs in a separate terminal with:
+
+    ```bash
+    yarn docker:logs
+    ```
+  </Step>
+  <Step title="Start the full stack (optional)">
+    To include the `worker`, `minio` (S3-compatible file storage), `mailpit` (email capture), and testing-only services, use:
+
+    ```bash
+    yarn docker:start:full
+    ```
+  </Step>
+  <Step title="Run database migrations">
+    On first run (or after pulling new migrations), apply migrations inside Docker:
+
+    ```bash
+    yarn docker:db:migrate
+    ```
+  </Step>
+</Steps>
+
+### Docker command reference
+
+<CardGroup cols={2}>
+  <Card title="Rebuild and restart" icon="rotate">
+    ```bash
+    yarn docker:refresh
+    ```
+    Rebuilds images and restarts the stack. Use this after changing dependencies or Dockerfiles.
+  </Card>
+  <Card title="Open a shell" icon="terminal">
+    ```bash
+    yarn docker:shell:backend
+    yarn docker:shell:frontend
+    ```
+    Open an interactive shell inside the running backend or frontend container.
+  </Card>
+  <Card title="Stop the stack" icon="stop">
+    ```bash
+    yarn docker:stop
+    ```
+    Stops all running containers without removing volumes.
+  </Card>
+  <Card title="Reset Docker resources" icon="trash">
+    ```bash
+    yarn docker:reset
+    ```
+    Removes containers, networks, and named volumes for this repo. Use when you need a clean slate.
+  </Card>
+</CardGroup>
+
+## Native setup (without Docker)
+
+You can run the stack directly on your machine if you have PostgreSQL and Redis installed locally.
+
+<Steps>
+  <Step title="Install dependencies">
+    ```bash
+    yarn deps
+    ```
+  </Step>
+  <Step title="Start all services">
+    Start the backend, frontend, and worker watchers together:
+
+    ```bash
+    yarn start:stack:local
+    ```
+
+    Or start them individually:
+
+    ```bash
+    yarn server          # backend dev watcher
+    yarn start:fe        # frontend dev server
+    yarn start:worker:watch  # worker dev watcher
+    ```
+  </Step>
+  <Step title="Configure S3 (optional)">
+    For file upload support, run [Minio](https://min.io/) locally on port 9000 and set the following in `.env`:
+
+    ```bash
+    S3_ENDPOINT=http://localhost:9000
+    ```
+  </Step>
+</Steps>
+
+## Pre-commit hooks
+
+CI runs lint checks on every push. To catch issues before committing, set up the pre-commit hook included in the repo:
+
+```bash
+chmod 755 .githooks/pre-commit
+git config core.hooksPath .githooks
+```
+
+<Tip>
+  Run `yarn lint:fix:all` to auto-fix lint issues across the backend and frontend before committing.
+</Tip>
+
+## Puppeteer and Playwright setup
+
+End-to-end and integration tests use Playwright. Some tests also use Puppeteer (Chromium-based).
+
+<Tabs>
+  <Tab title="Playwright">
+    Install the required browsers before running E2E tests for the first time:
+
+    ```bash
+    npx playwright install
+    ```
+
+    Then run E2E tests with:
+
+    ```bash
+    yarn test:e2e
+    ```
+  </Tab>
+  <Tab title="Puppeteer on Apple Silicon">
+    Puppeteer's bundled Chromium binary does not support `arm64`. Install Chromium via Homebrew instead:
+
+    ```bash
+    brew install chromium --no-quarantine
+    ```
+
+    Then add the following to `~/.zshrc` (or your shell's config file):
+
+    ```bash
+    export PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+    export PUPPETEER_EXECUTABLE_PATH=`which chromium`
+    ```
+
+    Reload your shell config:
+
+    ```bash
+    source ~/.zshrc
+    ```
+  </Tab>
+</Tabs>
+
+## Useful commands
+
+<CodeGroup>
+
+```bash Backend tests
+yarn test                  # build and run backend tests
+yarn test:ci               # backend tests via CI script
+```
+
+```bash Frontend tests
+cd frontend && yarn test --watchAll=false
+```
+
+```bash Linting
+yarn lint                  # lint backend (src/)
+yarn lint:fix              # auto-fix backend lint
+yarn lint:fix:all          # auto-fix backend + frontend
+```
+
+```bash Database
+yarn db:migrate            # run migrations
+yarn db:migrate:undo       # revert last migration
+yarn db:seed               # seed data
+yarn db:seed:undo          # remove seeded data
+```
+
+</CodeGroup>
+
+<Note>
+  `yarn db:migrate` also runs the logical data model CLI (`yarn ldm`). Do not skip this step when applying migrations.
+</Note>

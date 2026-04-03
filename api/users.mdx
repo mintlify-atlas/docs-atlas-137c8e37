@@ -1,0 +1,321 @@
+---
+title: "Users API"
+description: "Retrieve user information, manage settings, and access widget data"
+---
+
+The users API provides access to the authenticated user's profile, region-specific collaborators, notification settings, and dashboard widget data.
+
+## Get current user
+
+```
+GET /user
+```
+
+Returns the profile of the currently authenticated user.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/user \
+  --cookie "session=<your-session>"
+```
+
+### Response
+
+<ResponseField name="id" type="number">
+  User database ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  User's full name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address.
+</ResponseField>
+
+<ResponseField name="phoneNumber" type="string">
+  User's phone number.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  User's job title.
+</ResponseField>
+
+<ResponseField name="homeRegionId" type="number">
+  ID of the user's home region.
+</ResponseField>
+
+<ResponseField name="hsesUserId" type="number">
+  User's HSES user ID.
+</ResponseField>
+
+<ResponseField name="hsesUsername" type="string">
+  User's HSES username.
+</ResponseField>
+
+<ResponseField name="hsesAuthorities" type="string[]">
+  List of authority types returned from HSES.
+</ResponseField>
+
+<ResponseField name="lastLogin" type="string">
+  Timestamp of the user's last login.
+</ResponseField>
+
+<ResponseField name="flags" type="string[]">
+  List of active feature flags for this user.
+</ResponseField>
+
+<ResponseField name="permissions" type="object[]">
+  List of region-scoped permissions.
+
+  <Expandable title="permission properties">
+    <ResponseField name="userId" type="number">
+      User ID this permission belongs to.
+    </ResponseField>
+    <ResponseField name="scopeId" type="number">
+      Scope ID defining the permission type.
+    </ResponseField>
+    <ResponseField name="regionId" type="number">
+      Region ID this permission applies to.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Get potential collaborators
+
+```
+GET /users/collaborators
+```
+
+Returns users who have write permissions for a given region. These users can be added as collaborators on an activity report.
+
+<ParamField query="region" type="integer">
+  Region ID to filter collaborators by. When omitted, returns collaborators for all regions you have access to.
+</ParamField>
+
+Returns an array of `selectableUser` objects.
+
+<ResponseField name="id" type="number">
+  User database ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  User's full name.
+</ResponseField>
+
+```bash
+curl "https://tta-smarthub-staging.app.cloud.gov/users/collaborators?region=8" \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get user settings
+
+```
+GET /settings
+```
+
+Returns all settings for the currently authenticated user as an array of key-value pairs.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/settings \
+  --cookie "session=<your-session>"
+```
+
+### Response
+
+Returns a `settings` array.
+
+<ResponseField name="settings" type="object[]">
+  Array of setting key-value pairs.
+
+  <Expandable title="setting properties">
+    <ResponseField name="key" type="string">
+      Setting key identifier.
+    </ResponseField>
+    <ResponseField name="value" type="string">
+      Setting value.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+| Code | Meaning |
+|---|---|
+| `200` | Settings returned successfully. |
+| `400` | User was not found or not provided. |
+
+---
+
+## Update user settings
+
+```
+PUT /settings
+```
+
+Updates settings for the currently authenticated user. Supply an array of key-value setting objects.
+
+<ParamField body="settings" type="object[]" required>
+  Array of settings to update. Each object must have `key` and `value` string fields.
+</ParamField>
+
+Returns `204 No Content` on success. Returns `400` if the update fails.
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/settings \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '[{"key": "theme", "value": "dark"}]'
+```
+
+---
+
+## Get email notification settings
+
+```
+GET /settings/email
+```
+
+Returns the email notification settings for the currently authenticated user.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/settings/email \
+  --cookie "session=<your-session>"
+```
+
+Returns a `settings` array of email-related key-value pairs.
+
+| Code | Meaning |
+|---|---|
+| `200` | Email settings returned. |
+| `400` | User was not found or not provided. |
+
+---
+
+## Subscribe to all email notifications
+
+```
+PUT /settings/email/subscribe
+```
+
+Subscribes the current user to all email notifications with immediate frequency. Returns `204 No Content` on success.
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/settings/email/subscribe \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Unsubscribe from all email notifications
+
+```
+PUT /settings/email/unsubscribe
+```
+
+Unsubscribes the current user from all email notifications. Returns `204 No Content` on success.
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/settings/email/unsubscribe \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Dashboard overview widget
+
+```
+GET /widgets/overview
+```
+
+Returns summary statistics for the authenticated user's dashboard overview widget.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/widgets/overview \
+  --cookie "session=<your-session>"
+```
+
+### Response
+
+<ResponseField name="numReports" type="string">
+  Total number of activity reports accessible to the user.
+</ResponseField>
+
+<ResponseField name="numGrants" type="string">
+  Number of grants served by those reports.
+</ResponseField>
+
+<ResponseField name="numTotalGrants" type="string">
+  Total number of grants in the user's accessible regions.
+</ResponseField>
+
+<ResponseField name="numOtherEntities" type="string">
+  Number of other entities served.
+</ResponseField>
+
+<ResponseField name="numParticipants" type="string">
+  Total number of TTA participants across reports.
+</ResponseField>
+
+<ResponseField name="sumDuration" type="string">
+  Total TTA hours across all accessible reports.
+</ResponseField>
+
+---
+
+## Topic and frequency graph widget
+
+```
+GET /widgets/topicAndFrequencyGraph
+```
+
+Returns data for the topic frequency graph widget, showing how often each TTA reason/topic appears across reports.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/widgets/topicAndFrequencyGraph \
+  --cookie "session=<your-session>"
+```
+
+### Response
+
+Returns an array of objects, one per topic.
+
+<ResponseField name="reason" type="string">
+  The TTA topic or reason label.
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Number of reports that include this topic.
+</ResponseField>
+
+<ResponseField name="participants" type="string[]">
+  Participant roles associated with this topic.
+</ResponseField>
+
+---
+
+## Training report standard goals list widget
+
+```
+GET /widgets/trStandardGoalsList
+```
+
+Returns data for the training report standard goals list widget, showing standard goals and their associated event counts.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/widgets/trStandardGoalsList \
+  --cookie "session=<your-session>"
+```
+
+### Response
+
+Returns an array of objects, one per standard goal.
+
+<ResponseField name="name" type="string">
+  The goal template standard category (e.g., `Child Safety`).
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Number of distinct training events that have sessions associated with this standard goal.
+</ResponseField>

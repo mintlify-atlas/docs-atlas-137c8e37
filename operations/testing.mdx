@@ -1,0 +1,289 @@
+---
+title: "Testing"
+description: "Running tests, writing tests, and managing database state in the TTA Smart Hub test suite"
+---
+
+## Running tests
+
+### Native commands
+
+<Tabs>
+  <Tab title="Backend">
+    ```bash
+    # Run all backend tests (includes a TypeScript build step)
+    yarn test
+
+    # Run a single backend test file
+    yarn test src/logger.test.js
+
+    # Run backend tests using the CI split script
+    yarn test:ci
+    ```
+  </Tab>
+  <Tab title="Frontend">
+    ```bash
+    # Run all frontend tests
+    yarn --cwd frontend test
+
+    # Run a specific frontend test
+    yarn --cwd frontend test -- SomeComponent
+    ```
+
+    <Note>
+      Frontend tests require the `TZ=America/New_York` environment variable when run outside of Docker.
+    </Note>
+  </Tab>
+  <Tab title="All">
+    ```bash
+    # Run both backend and frontend CI suites
+    yarn test:all
+    ```
+  </Tab>
+  <Tab title="E2E and BDD">
+    ```bash
+    # Playwright end-to-end tests
+    yarn test:e2e
+
+    # Playwright API tests
+    yarn test:e2e:api
+
+    # Playwright utility tests
+    yarn test:e2e:utils
+
+    # Cucumber BDD tests
+    yarn test:bdd
+    ```
+  </Tab>
+</Tabs>
+
+### Docker commands
+
+Docker-based commands more closely match the CI environment.
+
+```bash
+# Start the full Docker stack
+yarn docker:start
+
+# Run backend tests in Docker
+yarn docker:test:be
+
+# Run database migrations in Docker
+yarn docker:db:migrate
+```
+
+<Tip>
+  If you switch branches and Docker dependencies get out of sync, run `yarn docker:refresh` to rebuild the stack.
+</Tip>
+
+### Lint checks
+
+```bash
+# Lint backend and frontend
+yarn lint:all
+
+# Auto-fix lint issues
+yarn lint:fix:all
+```
+
+## Writing tests
+
+### Handling async operations
+
+When creating database records in setup functions like `beforeAll`, ensure all async operations resolve before tests that depend on them run. Use `Promise.all()` to run multiple async operations in parallel and wait for all to complete:
+
+```javascript
+let a = someAsyncFun();
+let b = anotherAsyncFun();
+
+return Promise.all([a, b]);
+```
+
+### Advancing timers in Playwright
+
+Playwright does not natively support advancing fake timers. Use the `useClock` helper from `tests/e2e/common.ts` (which uses `sinon`) as a workaround:
+
+```typescript
+import { test, expect } from "@playwright/test";
+import { useClock } from "./common";
+
+useClock(test);
+
+test("advance time", async ({ page }) => {
+  await page.evaluate(() => (window as any).__clock.tick(120_000));
+});
+```
+
+This is useful for testing behaviors that depend on the autosave timer.
+
+## Database state management
+
+All tests share the same database instance and run in parallel. This means records created or deleted in one test can affect others. Follow these rules to keep tests deterministic:
+
+- **Do not rely on seed data.** Always create the records your test needs explicitly.
+- **Always clean up.** If you call `Model.create()`, call `Model.destroy()` when the test finishes.
+- **Create data in `beforeAll`/`beforeEach`, destroy in `afterAll`/`afterEach`.**
+- **Use `try...catch` around database setup** to surface meaningful error messages — Sequelize errors can be vague.
+
+### Common gotchas
+
+<AccordionGroup>
+  <Accordion title="Grant.destroy requires individualHooks: true">
+    `Grant.destroy` must be called with `individualHooks: true`, or the related `GrantNumberLink` model will prevent deletion. The destroy hooks also update the `GrantRelationshipToActive` materialized view.
+
+    ```javascript
+    await Grant.destroy({ where: { id: grantId }, individualHooks: true });
+    ```
+  </Accordion>
+  <Accordion title="Always pass individualHooks: true to Model.destroy">
+    Many models have hooks that must run on destruction for proper cleanup. Pass `individualHooks: true` unless you have a specific reason not to — document that reason with a comment.
+
+    ```javascript
+    await SomeModel.destroy({ where: { id }, individualHooks: true });
+    ```
+  </Accordion>
+  <Accordion title="Paranoid models and soft deletes">
+    Paranoid models use soft deletes by default. To force a hard delete, use `force: true`. If records are already soft-deleted, remove the default scope first:
+
+    ```javascript
+    // Hard delete a paranoid model
+    await MyModel.destroy({ where: { id }, force: true });
+
+    // Destroy already-soft-deleted records
+    await MyModel.unscoped().destroy({ where: { id }, force: true });
+    ```
+  </Accordion>
+  <Accordion title="ActivityReport fixtures for submission/approval transitions">
+    `ActivityReport` fixtures that trigger a `submissionStatus → SUBMITTED` or `calculatedStatus → APPROVED` transition must include all Joi-required fields: `creatorRole`, `language`, `activityReason`, `deliveryMethod`, `duration`, `startDate`, `endDate`, `activityRecipientType`, `targetPopulations`, `participants`, `ttaType`, and `numberOfParticipants` (non-hybrid). Missing any field causes the `beforeUpdate` hook to throw a `ValidationError`.
+
+    See `src/models/schemas/activityReport.js` for the full schema. When adding a new required field, update fixture files in `src/scopes/activityReport/testHelpers.js`, `src/models/hooks/testHelpers.js`, and any inline fixtures under `src/models/tests/` and `src/services/`.
+  </Accordion>
+  <Accordion title="testUtils.js helpers take a scorched-earth approach">
+    The helpers in `testUtils.js` (e.g., `destroyReport`) clean up broadly. For example, `destroyReport` removes a commonly-used region. When debugging flaky tests, verify that shared cleanup helpers are not removing records other tests depend on.
+  </Accordion>
+</AccordionGroup>
+
+### Snapshot helpers
+
+`captureSnapshot` and `rollbackToSnapshot` from `src/lib/programmaticTransaction.ts` provide a lightweight way to manage database state across a test suite. They work by recording the maximum IDs in tracked tables, then deleting all rows with higher IDs when rolling back.
+
+**Suite-level isolation** — capture once before all tests, roll back after:
+
+```javascript
+import * as transactionModule from "../../lib/programmaticTransaction";
+
+describe("Database State Management", () => {
+  let snapshot;
+
+  beforeAll(async () => {
+    snapshot = await transactionModule.captureSnapshot();
+  });
+
+  afterAll(async () => {
+    await transactionModule.rollbackToSnapshot(snapshot);
+  });
+
+  it("Test Case 1", async () => {
+    // Test actions that modify the database
+  });
+
+  it("Test Case 2", async () => {
+    // Further test actions that modify the database
+  });
+});
+```
+
+**Per-test isolation** — capture and roll back inside each test:
+
+```javascript
+describe("Individual Test Isolation", () => {
+  it("Test Case 1", async () => {
+    const snapshot = await transactionModule.captureSnapshot();
+    // Actions modifying the database
+    await transactionModule.rollbackToSnapshot(snapshot);
+  });
+
+  it("Test Case 2", async () => {
+    const snapshot = await transactionModule.captureSnapshot();
+    // More actions modifying the database
+    await transactionModule.rollbackToSnapshot(snapshot);
+  });
+});
+```
+
+## Coverage reports
+
+### Backend coverage
+
+Backend test folders are run separately. The `yarn coverage:backend` command concatenates the lcov files and generates an HTML report, but requires `lcov` to be installed locally.
+
+```bash
+# macOS
+brew install lcov
+```
+
+<Note>
+  Files matching the `*CLI.js` naming convention (e.g., `adminToolsCLI.js`) are excluded from backend coverage. Any logic in CLI files should be extracted to a separately-tested module. The `src/tools/` directory has examples of this pattern.
+</Note>
+
+### Uncovered lines on PR builds
+
+CircleCI generates a report of lines changed in a PR that are not covered by tests. The following artifacts are produced on the `test_backend` job:
+
+| Artifact | Description |
+|---|---|
+| `coverage/coverage-final.json` | Unified coverage output across all Jest runs |
+| `uncovered-lines/uncovered-lines.html` | Human-readable report of uncovered lines in the PR diff |
+| `uncovered-lines/uncovered-lines.json` | Machine-readable version of the same report |
+
+The pipeline parameter `fail-on-modified-lines` (default: `false`) can be set to `true` to fail builds when uncovered lines are detected.
+
+## API tests
+
+API tests use Playwright for HTTP requests and Joi for response validation. They run alongside E2E tests in CI. Common helpers are in `tests/api/common.ts`.
+
+```typescript
+import { test, expect } from "@playwright/test";
+import Joi from "@hapi/joi";
+import { root, validateSchema } from "./common";
+
+test("get /endpoint", async ({ request }) => {
+  const response = await request.get(`${root}/endpoint`);
+
+  const schema = Joi.array().items(
+    Joi.object({
+      key: Joi.string().valid("keyA", "keyB", "keyC").required(),
+      value: Joi.string().valid("valA", "valB", "valC").required(),
+    }),
+  );
+
+  await validateSchema(response, schema, expect);
+});
+```
+
+## E2E tests (Playwright)
+
+### First-time setup
+
+```bash
+npx playwright install
+```
+
+Install the [Playwright VS Code extension](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright) to get a **Testing** tab in the sidebar where you can run tests and see results.
+
+### Test generator
+
+With the extension installed, open the **Testing** tab and click **Record new**. This will:
+
+1. Create a new test file in the `tests/` directory
+2. Open a browser window
+3. Start recording your interactions
+
+When you close the browser, recording stops. The generated test will likely need cleanup, but it is a useful starting point.
+
+### Running E2E tests
+
+```bash
+yarn test:e2e        # Playwright E2E tests
+yarn test:e2e:api    # Playwright API tests
+yarn test:bdd        # Cucumber BDD tests
+```

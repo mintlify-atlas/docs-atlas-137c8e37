@@ -1,0 +1,94 @@
+---
+title: "Files API"
+description: "Upload and manage file attachments for activity reports"
+---
+
+The files API lets you upload file attachments to activity reports and delete them. Uploaded files are stored in Amazon S3 and automatically scanned for malware by ClamAV before becoming available.
+
+<Info>
+  All uploaded files are automatically scanned for malware by ClamAV via the background worker queue. Files that fail the virus scan are not made available for download.
+</Info>
+
+## Upload a file
+
+```
+POST /files
+```
+
+Uploads a file and associates it with an activity report. The request must be sent as `multipart/form-data`.
+
+### Request body
+
+<ParamField body="reportId" type="number" required>
+  Database ID of the activity report to associate the file with.
+</ParamField>
+
+<ParamField body="file" type="binary" required>
+  The file to upload. Sent as a binary field in the multipart form.
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="number">
+  Database ID of the newly created file record.
+</ResponseField>
+
+```bash
+curl -X POST https://tta-smarthub-staging.app.cloud.gov/files \
+  --cookie "session=<your-session>" \
+  -F "reportId=42" \
+  -F "file=@/path/to/document.pdf"
+```
+
+Returns `200` with the file `id` on success.
+
+---
+
+## Delete a file
+
+```
+DELETE /files
+```
+
+Deletes a file from S3 and removes its database record.
+
+<ParamField query="reportId" type="number" required>
+  Numeric ID of the activity report the file is associated with.
+</ParamField>
+
+<ParamField query="fileId" type="number" required>
+  Numeric ID of the file to delete.
+</ParamField>
+
+```bash
+curl -X DELETE "https://tta-smarthub-staging.app.cloud.gov/files?reportId=42&fileId=7" \
+  --cookie "session=<your-session>"
+```
+
+| Code | Meaning |
+|---|---|
+| `204` | File deleted successfully. |
+| `400` | `reportId` or `fileId` is missing or malformed. |
+| `403` | You are not authorized to delete this file. |
+
+---
+
+## File scanning
+
+All files uploaded via `POST /files` are queued for antivirus scanning:
+
+<Steps>
+  <Step title="Upload">
+    The file is uploaded to S3. The API returns the file `id` immediately.
+  </Step>
+  <Step title="Scan queue">
+    The upload triggers a ClamAV scan job in the background worker queue.
+  </Step>
+  <Step title="Scan result">
+    If the file passes the scan, it becomes available for download. If the scan detects malware, the file is quarantined and not served.
+  </Step>
+</Steps>
+
+<Warning>
+  Do not rely on a file being immediately accessible after upload. Allow time for the background scan to complete.
+</Warning>

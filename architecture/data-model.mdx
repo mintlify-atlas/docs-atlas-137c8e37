@@ -1,0 +1,210 @@
+---
+title: "Data model"
+description: "Core entities and relationships in the TTA Smart Hub database"
+---
+
+The TTA Smart Hub uses PostgreSQL 15 with Sequelize v6 as the ORM. All schema changes are managed through Sequelize migrations. Models live in `src/models/`, migrations in `src/migrations/`, and seeders in `src/seeders/`.
+
+## Layered access pattern
+
+All database access follows a strict layered pattern:
+
+```
+Routes  →  Services  →  Models
+```
+
+- **Routes** (`src/routes/`) handle HTTP concerns and call services. They never contain business logic or touch models directly.
+- **Services** (`src/services/`) contain all business logic and are responsible for updating associated data.
+- **Models** (`src/models/`) define the Sequelize schema, associations, hooks, and validation schemas.
+
+<Warning>
+  Never perform database writes inside Sequelize model hooks. Validation in hooks (e.g., `beforeUpdate`) is fine, but writes obfuscate control flow and cause unexpected states. Perform associated-data updates explicitly in services instead.
+</Warning>
+
+## Core entities
+
+The diagram below shows the primary entities and their relationships. Fields marked `*` are non-nullable.
+
+<AccordionGroup>
+  <Accordion title="User">
+    Represents a TTA Hub user authenticated via HSES.
+
+    | Field | Type | Notes |
+    |-------|------|-------|
+    | `id` | integer | Generated primary key |
+    | `hsesUserId` | string | HSES identity provider user ID |
+    | `hsesUsername` | string | HSES username |
+    | `hsesAuthorities` | array\<string\> | Roles granted by HSES |
+    | `name` | string | Display name |
+    | `email` | string | Contact email |
+    | `homeRegionId` | integer | FK → `Regions.id` |
+    | `lastLogin` | timestamp | Updated on each authenticated request |
+
+    A user's access to the application is governed by their `Permission` records, not `hsesAuthorities` alone.
+  </Accordion>
+
+  <Accordion title="Recipient and Grant">
+    A **Recipient** is a Head Start grantee organization. Each Recipient can hold one or more **Grants**.
+
+    ```
+    Recipient  ||--|{  Grant
+    Grant      }o--|{  Region
+    ```
+
+    Grants track the grant number, region, status, and start/end dates. Activity reports are linked to grants (or to `OtherEntity` for non-grant recipients) via the `ActivityParticipant` join table.
+  </Accordion>
+
+  <Accordion title="ActivityReport">
+    The central reporting entity. Captures a TTA event including delivery method, duration, participants, topics, goals, and objectives.
+
+    | Field | Type | Notes |
+    |-------|------|-------|
+    | `id` | integer | Generated PK |
+    | `submissionStatus` | string | Draft → Submitted → Approved |
+    | `calculatedStatus` | string | Derived from approver decisions |
+    | `userId` | integer | FK → author (User) |
+    | `regionId` | integer | FK → Region |
+    | `startDate` / `endDate` | date | Activity dates |
+    | `duration` | decimal | Hours of TTA |
+    | `deliveryMethod` | string | In-person, virtual, hybrid |
+    | `topics` | array\<string\> | TTA topics covered |
+
+    Related join tables: `ActivityReportCollaborator`, `ActivityReportGoal`, `ActivityReportObjective`, `ActivityReportApprover`, `ActivityReportFile`, `ActivityReportResource`.
+  </Accordion>
+
+  <Accordion title="Goal and Objective">
+    Goals belong to grants (via `GrantGoal`) and are linked to activity reports (via `ActivityReportGoal`). Each goal can have multiple Objectives.
+
+    ```
+    Goal  ||-o{  Objective
+    Goal  }o--|{  ActivityReport   (via ActivityReportGoal)
+    ```
+
+    Objectives track the title, TTA provided, and status. They are linked to activity reports through `ActivityReportObjective`, which can also carry files, resources, topics, and citations.
+  </Accordion>
+
+  <Accordion title="Permission and Scope">
+    Authorization is managed through a `Permission` record per user per region per scope.
+
+    ```
+    User   }o--|{  Permission
+    Region }o--|{  Permission
+    Scope  }o--|{  Permission
+    ```
+
+    See [Authentication and authorization](/architecture/auth) for the full list of scopes.
+  </Accordion>
+
+  <Accordion title="EventReportPilot and SessionReportPilot">
+    Training events (group sessions, TA meetings) are represented by `EventReportPilot` records. Each event has one or more `SessionReportPilot` records capturing individual session details, trainers, supporting attachments, and goal templates.
+  </Accordion>
+</AccordionGroup>
+
+## Entity relationship summary
+
+```
+User         ||-o{   Region
+User         }o--|{  Permission
+User         }o--|{  ActivityReport
+Scope        }o--|{  Permission
+Region       }o--|{  Permission
+Recipient    ||--|{  Grant
+Region       ||--|{  Grant
+Grant        ||-{    ActivityParticipant
+OtherEntity  ||-{    ActivityParticipant
+ActivityReport ||--o{ ActivityReportApprover
+ActivityReport ||-o{  ActivityParticipant
+Goal         |}-|{   ActivityReport        (ActivityReportGoal)
+Goal         ||-o{   Objective
+Objective    }o--|{  ActivityReport        (ActivityReportObjective)
+Role         }--|{   Topic                 (RoleTopic)
+Topic        |--|{   Goal                  (TopicGoal)
+```
+
+## Models directory
+
+Sequelize model files are in `src/models/`. Key files:
+
+| File | Entity |
+|------|--------|
+| `user.js` | User |
+| `recipient.js` | Recipient |
+| `grant.js` | Grant |
+| `activityReport.js` | ActivityReport |
+| `activityReportApprover.js` | ActivityReportApprover |
+| `activityReportCollaborator.js` | ActivityReportCollaborator |
+| `activityReportGoal.js` | ActivityReportGoal |
+| `activityReportObjective.js` | ActivityReportObjective |
+| `goal.js` | Goal |
+| `objective.js` | Objective |
+| `permission.js` | Permission |
+| `scope.js` | Scope |
+| `region.js` | Region |
+| `eventReportPilot.js` | Training event |
+| `sessionReportPilot.js` | Training session |
+| `index.js` | Sequelize instance + association registration |
+
+Subdirectories:
+- `src/models/hooks/` — model lifecycle hooks (validation only; no writes)
+- `src/models/schemas/` — Joi validation schemas used in hooks
+- `src/models/helpers/` — shared utilities for model definitions
+
+## Migrations
+
+Schema changes are tracked as Sequelize migrations in `src/migrations/`. Each migration file exports `up` and `down` functions.
+
+<Steps>
+  <Step title="Generate a migration file">
+    ```bash
+    yarn db:migrate:create -- --name add_new_field_to_table
+    ```
+    This creates a timestamped file in `src/migrations/`.
+  </Step>
+  <Step title="Edit the migration">
+    Implement `up` (apply) and `down` (revert) using `queryInterface` methods.
+  </Step>
+  <Step title="Run migrations">
+    ```bash
+    yarn db:migrate
+    ```
+    This runs `sequelize db:migrate` and then regenerates the logical data model (`yarn db:ldm`). Always run both together — do not skip `yarn db:ldm`.
+  </Step>
+  <Step title="Revert if needed">
+    ```bash
+    yarn db:migrate:undo
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  `yarn db:migrate` also runs `yarn db:ldm` (the logical data model CLI at `src/tools/logicalDataModelCLI.ts`). This updates `docs/logical_data_model.md`. Do not skip this step.
+</Note>
+
+## Seeders
+
+Reference data is loaded through Sequelize seeders in `src/seeders/`. Seeders populate lookup tables (Scopes, Roles, Topics, Regions, etc.) in fresh environments.
+
+```bash
+yarn db:seed        # apply all seeders
+yarn db:seed:undo   # revert all seeders
+```
+
+<Warning>
+  Tests share a single database instance. Never rely on seed data being present in tests. Create and destroy all test fixtures within `beforeAll`/`afterAll` blocks.
+</Warning>
+
+## Sequelize gotchas
+
+<AccordionGroup>
+  <Accordion title="Do not use enum arrays">
+    Sequelize has a known bug where enum array columns intermittently return the wrong data type. Use a join table instead of an enum array column.
+  </Accordion>
+
+  <Accordion title="Do not use raw SQL">
+    Use Sequelize scopes, finders, and models. Raw SQL bypasses type safety and makes query auditing harder. If you must use it, independently validate all filter values before interpolation — `sequelize.escape` alone is not sufficient against type confusion attacks.
+  </Accordion>
+
+  <Accordion title="Filters from URL parameters">
+    Filters derived from URL query strings can carry unexpected types. Before using a filter value in a query (even escaped), validate its type explicitly. For example, confirm that all region IDs are numbers before using them in a `WHERE` clause.
+  </Accordion>
+</AccordionGroup>

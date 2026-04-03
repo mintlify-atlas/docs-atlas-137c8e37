@@ -1,0 +1,445 @@
+---
+title: "Events and sessions API"
+description: "Manage training events and associated session reports via the API"
+---
+
+Training events represent planned TTA activities organized by an event owner. Each event can have multiple session reports documenting individual sessions.
+
+## Event object
+
+<ResponseField name="id" type="integer">
+  Event database ID.
+</ResponseField>
+
+<ResponseField name="ownerId" type="integer">
+  User ID of the event owner.
+</ResponseField>
+
+<ResponseField name="pocIds" type="integer[]">
+  User IDs of the points of contact for this event.
+</ResponseField>
+
+<ResponseField name="collaboratorIds" type="integer[]">
+  User IDs of event collaborators.
+</ResponseField>
+
+<ResponseField name="regionId" type="integer">
+  Region ID this event belongs to.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Flexible data object containing event-specific fields.
+</ResponseField>
+
+---
+
+## Create an event
+
+```
+POST /event
+```
+
+Creates a new training event.
+
+<ParamField body="ownerId" type="integer" required>
+  User ID of the event owner.
+</ParamField>
+
+<ParamField body="pocIds" type="integer[]" required>
+  User IDs of points of contact.
+</ParamField>
+
+<ParamField body="collaboratorIds" type="integer[]" required>
+  User IDs of collaborators.
+</ParamField>
+
+<ParamField body="regionId" type="integer" required>
+  Region ID the event belongs to.
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  Event-specific data fields.
+</ParamField>
+
+```bash
+curl -X POST https://tta-smarthub-staging.app.cloud.gov/event \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ownerId": 7,
+    "pocIds": [8],
+    "collaboratorIds": [9, 10],
+    "regionId": 8,
+    "data": {"eventName": "Spring Safety Training 2024"}
+  }'
+```
+
+---
+
+## Get an event by ID
+
+```
+GET /event/id/{eventId}
+```
+
+Returns a single event by its database ID.
+
+<ParamField path="eventId" type="integer" required>
+  ID of the event to retrieve.
+</ParamField>
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/event/id/55 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Update an event
+
+```
+PUT /event/id/{eventId}
+```
+
+Updates an existing event by its database ID.
+
+<ParamField path="eventId" type="integer" required>
+  ID of the event to update.
+</ParamField>
+
+<ParamField body="ownerId" type="integer">
+  Updated owner user ID.
+</ParamField>
+
+<ParamField body="pocIds" type="integer[]">
+  Updated points of contact user IDs.
+</ParamField>
+
+<ParamField body="collaboratorIds" type="integer[]">
+  Updated collaborator user IDs.
+</ParamField>
+
+<ParamField body="regionId" type="integer">
+  Updated region ID.
+</ParamField>
+
+<ParamField body="data" type="object">
+  Updated event data fields.
+</ParamField>
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/event/id/55 \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{"data": {"eventName": "Spring Safety Training 2024 (Updated)"}}'
+```
+
+---
+
+## Delete an event
+
+```
+DELETE /event/id/{eventId}
+```
+
+Deletes the event with the given ID.
+
+<ParamField path="eventId" type="integer" required>
+  ID of the event to delete.
+</ParamField>
+
+Returns `200` on success.
+
+```bash
+curl -X DELETE https://tta-smarthub-staging.app.cloud.gov/event/id/55 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get events by region
+
+```
+GET /event/regionId/{regionId}
+```
+
+Returns all events belonging to a region.
+
+<ParamField path="regionId" type="integer" required>
+  ID of the region to filter events by.
+</ParamField>
+
+Returns an array of `event` objects.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/event/regionId/8 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get events by owner
+
+```
+GET /event/ownerId/{ownerId}
+```
+
+Returns all events owned by the specified user.
+
+<ParamField path="ownerId" type="integer" required>
+  User ID of the event owner.
+</ParamField>
+
+Returns an array of `event` objects.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/event/ownerId/7 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get events by point of contact
+
+```
+GET /event/pocId/{pocId}
+```
+
+Returns all events where the specified user is a point of contact.
+
+<ParamField path="pocId" type="integer" required>
+  User ID of the point of contact.
+</ParamField>
+
+Returns an array of `event` objects.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/event/pocId/8 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Get events by collaborator
+
+```
+GET /event/collaboratorId/{collaboratorId}
+```
+
+Returns all events where the specified user is a collaborator.
+
+<ParamField path="collaboratorId" type="integer" required>
+  User ID of the collaborator.
+</ParamField>
+
+Returns an array of `event` objects.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/event/collaboratorId/9 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## List session reports
+
+```
+GET /session-reports
+```
+
+Returns a paginated, sorted, and filtered list of session reports.
+
+<ParamField query="sortBy" type="string" default="id">
+  Field to sort by. One of `id`, `sessionName`, `startDate`, `endDate`, `eventId`, `eventName`.
+</ParamField>
+
+<ParamField query="sortDir" type="string" default="DESC">
+  Sort direction. `asc` or `desc`.
+</ParamField>
+
+<ParamField query="offset" type="number" default="0">
+  Pagination offset — number of records to skip.
+</ParamField>
+
+<ParamField query="limit" type="number" default="10">
+  Maximum number of records to return per page.
+</ParamField>
+
+<ParamField query="format" type="string" default="json">
+  Response format. `json` or `csv`.
+</ParamField>
+
+<ParamField query="startDate.bef" type="string">
+  Include session reports with a start date before this ISO 8601 value.
+</ParamField>
+
+<ParamField query="startDate.aft" type="string">
+  Include session reports with a start date after this ISO 8601 value.
+</ParamField>
+
+<ParamField query="eventId.ctn" type="string">
+  Filter to session reports whose event ID contains this string.
+</ParamField>
+
+### Response
+
+<ResponseField name="count" type="number">
+  Total number of session reports matching the query.
+</ResponseField>
+
+<ResponseField name="rows" type="object[]">
+  Array of session report table rows.
+
+  <Expandable title="row properties">
+    <ResponseField name="id" type="number">
+      Session report database ID.
+    </ResponseField>
+    <ResponseField name="eventId" type="string">
+      Associated event ID. Nullable.
+    </ResponseField>
+    <ResponseField name="eventName" type="string">
+      Name of the associated event. Nullable.
+    </ResponseField>
+    <ResponseField name="sessionName" type="string">
+      Name of this session. Nullable.
+    </ResponseField>
+    <ResponseField name="startDate" type="string">
+      Session start date. Nullable.
+    </ResponseField>
+    <ResponseField name="endDate" type="string">
+      Session end date. Nullable.
+    </ResponseField>
+    <ResponseField name="objectiveTopics" type="string[]">
+      Topics covered in session objectives. Nullable.
+    </ResponseField>
+    <ResponseField name="goalTemplates" type="object[]">
+      Standard goal templates associated with this session.
+      <Expandable title="goal template properties">
+        <ResponseField name="standard" type="string">
+          Standard goal category (e.g., `Child Safety`).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```bash
+curl "https://tta-smarthub-staging.app.cloud.gov/session-reports?limit=20&sortBy=startDate&sortDir=desc" \
+  --cookie "session=<your-session>"
+```
+
+| Code | Meaning |
+|---|---|
+| `200` | Session reports returned successfully. |
+| `403` | You do not have access to any region. |
+| `500` | Unexpected server error. |
+
+---
+
+## Create a session report
+
+```
+POST /session-reports
+```
+
+Creates a new session report. Session reports must be associated with an existing event.
+
+<ParamField body="eventId" type="integer" required>
+  ID of the event this session belongs to.
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  Session-specific data fields.
+</ParamField>
+
+```bash
+curl -X POST https://tta-smarthub-staging.app.cloud.gov/session-reports \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{"eventId": 55, "data": {"sessionName": "Session 1: Introduction"}}'
+```
+
+---
+
+## Get a session report by ID
+
+```
+GET /session-reports/id/{id}
+```
+
+Returns a single session report by its database ID.
+
+<ParamField path="id" type="integer" required>
+  Database ID of the session report.
+</ParamField>
+
+Returns a `sessionReport` object.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/session-reports/id/101 \
+  --cookie "session=<your-session>"
+```
+
+---
+
+## Update a session report
+
+```
+PUT /session-reports/id/{id}
+```
+
+Updates an existing session report.
+
+<ParamField path="id" type="integer" required>
+  Database ID of the session report to update.
+</ParamField>
+
+<ParamField body="eventId" type="integer">
+  Updated event ID association.
+</ParamField>
+
+<ParamField body="data" type="object">
+  Updated session data fields.
+</ParamField>
+
+```bash
+curl -X PUT https://tta-smarthub-staging.app.cloud.gov/session-reports/id/101 \
+  --cookie "session=<your-session>" \
+  -H "Content-Type: application/json" \
+  -d '{"data": {"sessionName": "Session 1: Introduction (Revised)"}}'
+```
+
+---
+
+## Delete a session report
+
+```
+DELETE /session-reports/id/{id}
+```
+
+Deletes the session report with the given ID. Returns `200` on success.
+
+<ParamField path="id" type="integer" required>
+  Database ID of the session report to delete.
+</ParamField>
+
+---
+
+## Get session reports by event
+
+```
+GET /session-reports/eventId/{eventId}
+```
+
+Returns all session reports associated with a given event.
+
+<ParamField path="eventId" type="integer" required>
+  ID of the event whose sessions to retrieve.
+</ParamField>
+
+Returns an array of `sessionReport` objects.
+
+```bash
+curl https://tta-smarthub-staging.app.cloud.gov/session-reports/eventId/55 \
+  --cookie "session=<your-session>"
+```

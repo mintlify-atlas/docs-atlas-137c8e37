@@ -1,0 +1,118 @@
+---
+title: "Observability"
+description: "Application monitoring, logging, and analytics with New Relic, OpenSearch, and Google Analytics"
+---
+
+## New Relic
+
+New Relic provides application monitoring and analytics. It is integrated via the New Relic npm package running as part of the server process, which captures backend performance data automatically.
+
+Log in at [one.newrelic.com](https://one.newrelic.com). Contact the team lead for access credentials.
+
+<CardGroup cols={2}>
+  <Card title="APM" icon="chart-line">
+    The **APM** section (far left) shows overall site performance. Drill into detailed traces for errors or slow transactions.
+  </Card>
+  <Card title="Synthetic monitoring" icon="heart-pulse">
+    Periodic HTTP health checks validate the site is up and running. Review or change check configuration under **Synthetic Monitoring**.
+  </Card>
+  <Card title="Alerts" icon="bell">
+    Alerts are configured for elevated error rates, slow response times, and failed health checks. Notifications are sent to the `#acf-head-start-alerts` Slack channel.
+  </Card>
+  <Card title="Logs" icon="file-lines">
+    Application logs captured in New Relic are queryable directly from the platform. Alerts can also be connected to policies that route notifications to Slack, email, or other destinations.
+  </Card>
+</CardGroup>
+
+### Creating an alert
+
+1. Target a data source (or create the alert directly from a graph or chart).
+2. Connect the alert to an **alert policy**.
+3. The alert policy defines the notification destination (Slack, email, etc.).
+
+## Logging
+
+### OpenSearch (aggregated logs)
+
+Aggregated, searchable logs with full history are available through OpenSearch on cloud.gov.
+
+<Steps>
+  <Step title="Log in to cloud.gov">
+    Go to [login.fr.cloud.gov](https://login.fr.cloud.gov/) and select **Logging**.
+  </Step>
+  <Step title="Query logs">
+    Use the prebuilt dashboards from the dropdown in the top left, or write your own query in the text box. The built-in filters on the right let you restrict results to a specific environment.
+  </Step>
+</Steps>
+
+**Example queries:**
+
+```
+# All errors in production
+@source.type=APP AND @cf.space=ttahub-prod AND @level="ERROR"
+
+# Search for a specific string across all environments
+"some error message"
+```
+
+### Instance logs
+
+View live or recent logs from a specific application instance using the cloud.gov dashboard or the CLI:
+
+```bash
+# Stream live logs
+cf logs tta-smarthub-dev-blue
+
+# View the last few minutes of logs
+cf logs tta-smarthub-dev-blue --recent
+```
+
+### Local development logging
+
+Two environment variables control additional logging behavior in local development:
+
+| Variable | Effect |
+|---|---|
+| `LOG_INCLUDE_CALLSITE=true` | Adds `sourceFile`, `sourceLine`, and `sourceFunction` metadata to each backend log entry |
+| `LOG_QUERIES=true` | Enables Sequelize SQL query logging (off by default) |
+
+<Tip>
+  Enable `LOG_QUERIES=true` when debugging unexpected database behavior. Disable it in normal development — it is verbose.
+</Tip>
+
+## Analytics
+
+[Google Analytics](https://analytics.google.com/) is integrated to capture usage metrics including active users, page views, and more.
+
+## Key metrics
+
+### Operational metrics
+
+| Metric | Description |
+|---|---|
+| % uptime | Measured via New Relic synthetic health checks |
+| Average response time | Backend request latency tracked by APM |
+| Request rates | Throughput across all endpoints |
+| Error rates | Application-level errors; alerts trigger above configured thresholds |
+| CPU / memory usage | Application resource consumption |
+
+### Usage metrics (by region and cumulative)
+
+| Metric | Description |
+|---|---|
+| Registered users | Count of active user accounts |
+| Closed user accounts | Proxy for regional TTA specialist turnover |
+| Unique visitors | Distinct users accessing the hub |
+| Visits per unique user | Engagement frequency per user |
+| Visits by role | Breakdown by specialist, manager, and federal staff |
+| Average time on site | Per-user session duration |
+
+### Task metrics
+
+| Metric | Description |
+|---|---|
+| Average time per activity report | Time from creation to submission |
+| Visits per activity report | Number of saves across the AR lifecycle |
+| Request revisions count | Manager-to-creator revision cycles per AR |
+| Print actions | ARs printed for distribution |
+| CSV exports | Data exported to CSV |

@@ -1,0 +1,106 @@
+---
+title: "Tech stack"
+description: "Technology versions and dependencies powering the OHS TTA Smart Hub"
+---
+
+The TTA Smart Hub is a full-stack monorepo with three entry points: a Node.js/Express API (`/src`), a React single-page application (`/frontend/src`), and a Bull/Redis background worker (`/src/worker.ts`).
+
+## Backend
+
+<CardGroup cols={2}>
+  <Card title="Node.js 22.22.0" icon="server">
+    Runtime. Version is pinned in `package.json` `engines` field.
+  </Card>
+  <Card title="Express 4" icon="bolt">
+    HTTP server and routing. `express-http-context` propagates request-scoped state to async handlers and workers.
+  </Card>
+  <Card title="TypeScript / JavaScript" icon="code">
+    Mixed codebase. New files are written in TypeScript (`tsx` for dev watch, `tsc` for production builds). Legacy files are JavaScript.
+  </Card>
+  <Card title="Sequelize v6 + PostgreSQL 15" icon="database">
+    ORM layer on top of PostgreSQL 15.12. Config lives in `.sequelizerc` and `config/config.js`.
+  </Card>
+</CardGroup>
+
+## Frontend
+
+<CardGroup cols={2}>
+  <Card title="React 17" icon="react">
+    SPA bootstrapped with Create React App (craco config). `pages/` → `components/` pattern with `fetchers/` for API calls.
+  </Card>
+  <Card title="USWDS + @trussworks/react-uswds" icon="palette">
+    U.S. Web Design System component library. Provides accessible, government-standard UI primitives.
+  </Card>
+  <Card title="React Hook Form" icon="list-checks">
+    Form state management across multi-step activity and session report forms.
+  </Card>
+  <Card title="React Draft WYSIWYG" icon="pencil">
+    Rich-text fields in reports. Autosave must be disabled on any form containing these editors — see `frontend/src/utils/formRichTextEditorHelper.js`.
+  </Card>
+</CardGroup>
+
+<Note>
+  The frontend proxies all unknown paths to the backend API via CRA's proxy config. You do not need a separate reverse proxy in local development.
+</Note>
+
+## Testing
+
+| Tool | Scope | Command |
+|------|-------|---------|
+| Jest 29 | Backend unit and integration tests | `yarn test` |
+| Jest 29 (craco) | Frontend unit tests | `cd frontend && yarn test --watchAll=false` |
+| Playwright 1.56 | End-to-end browser tests | `yarn test:e2e` |
+| Cucumber 12 (BDD) | Business-readable acceptance tests | `yarn test:bdd` |
+| Axe / `@axe-core/playwright` | Automated accessibility audits | Bundled into Playwright runs |
+
+<Note>
+  All backend tests share a single database instance. Never rely on seed data in tests — create and destroy your own fixtures in `beforeAll`/`afterAll`.
+</Note>
+
+## Infrastructure
+
+<CardGroup cols={2}>
+  <Card title="Cloud.gov / Cloud Foundry" icon="cloud">
+    Production hosting. Managed PostgreSQL and Redis services are provisioned by Cloud.gov, reducing operational overhead.
+  </Card>
+  <Card title="CircleCI" icon="circle-check">
+    CI/CD pipeline. Runs lint, backend tests, frontend tests, and migrations on every pull request.
+  </Card>
+  <Card title="Docker (local dev)" icon="docker">
+    `yarn docker:start` (`task stack-up`) spins up the full stack locally. `yarn docker:start:full` (`task stack-up-full`) includes the worker service.
+  </Card>
+  <Card title="New Relic" icon="chart-line">
+    Application performance monitoring. Loaded in production via `require('newrelic')` at the top of `src/index.ts` and `src/worker.ts`.
+  </Card>
+</CardGroup>
+
+## Supporting services
+
+| Service | Package | Purpose |
+|---------|---------|---------|
+| Redis | `ioredis` / `connect-redis` | Session store + Bull queue backing store |
+| Bull 4 | `bull` | Background job queues (Scan, S3, Resource, Notification, Maintenance) |
+| ClamAV | HTTP via scan service | Malware scanning of user-uploaded files |
+| OpenSearch | `@opensearch-project/opensearch` | Application log aggregation |
+| AWS S3 | `@aws-sdk/client-s3` | File storage for uploaded attachments |
+| Nodemailer | `nodemailer` | Transactional email (notification queue) |
+| Swagger / Redoc | `@redocly/cli` | OpenAPI spec served at `localhost:5003` (`yarn docs:serve`) |
+
+## Package manager
+
+Yarn Classic (v1) with `--frozen-lockfile` enforced in CI. Install both workspaces:
+
+```bash
+yarn deps
+```
+
+This runs `yarn install --frozen-lockfile` for the root and `cd frontend && yarn install --frozen-lockfile`.
+
+## Frontend build variables
+
+These environment variables are injected at build time (React's `REACT_APP_*` prefix):
+
+| Variable | Description |
+|----------|-------------|
+| `REACT_APP_INACTIVE_MODAL_TIMEOUT` | Milliseconds before the idle logout modal is shown |
+| `REACT_APP_SESSION_TIMEOUT` | Milliseconds before an inactive user is automatically logged out |

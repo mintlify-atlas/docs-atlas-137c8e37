@@ -1,0 +1,110 @@
+{
+  "projectType": "saas",
+  "projectName": "OHS TTA Smart Hub",
+  "projectDescription": "A full-stack web platform for managing Training and Technical Assistance (TTA) activities across Head Start programs, enabling specialists to document activity reports, track goals, and support grantee recipients.",
+  "theme": "palm",
+  "primaryColor": "#1a4480",
+  "lightColor": "#d9e8f6",
+  "darkColor": "#162e51",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "dev-setup"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/activity-reports",
+              "features/training-reports",
+              "features/goals-and-monitoring",
+              "features/recipient-management",
+              "features/dashboards"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/tech-stack",
+              "architecture/data-model",
+              "architecture/auth",
+              "architecture/worker-queues"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "operations/infrastructure",
+              "operations/testing",
+              "operations/observability",
+              "operations/contributing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "api/activity-reports",
+              "api/recipients",
+              "api/goals",
+              "api/events-and-sessions",
+              "api/users",
+              "api/files"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Activity Report creation, submission, and manager approval workflow",
+    "Training Report and Session Report management for training events",
+    "Goal tracking and monitoring integration with federal compliance data (ITAMS)",
+    "Recipient and grant management imported from HSES (Head Start Enterprise System)",
+    "Regional and QA dashboards with data widgets and analytics",
+    "Communication logs between specialists and recipients",
+    "Background worker queues for file scanning (ClamAV), notifications, and data imports",
+    "OAuth2 authentication via HSES with role-based access control",
+    "External API for programmatic data access",
+    "Automated CI/CD via CircleCI deploying to Cloud.gov (Cloud Foundry)"
+  ],
+  "publicApiSurface": [
+    "GET/POST /activity-reports",
+    "GET/PUT/DELETE /activity-reports/{activityReportId}",
+    "POST /activity-reports/{activityReportId}/submit",
+    "POST /activity-reports/{activityReportId}/review",
+    "GET /recipient/{recipientId}",
+    "GET /recipient/search",
+    "GET /recipient/goals/{recipientId}",
+    "GET/POST /goals/changeStatus",
+    "GET/POST /event",
+    "GET /event/id/{eventId}",
+    "GET/POST /session-reports",
+    "GET /monitoring/{recipientId}/region/{regionId}/tta/citation",
+    "GET /monitoring/{recipientId}/region/{regionId}/tta/review",
+    "GET/POST /files",
+    "GET /user",
+    "GET /users/collaborators",
+    "GET/PUT /settings",
+    "GET /widgets/overview",
+    "GET /widgets/topicAndFrequencyGraph"
+  ]
+}
